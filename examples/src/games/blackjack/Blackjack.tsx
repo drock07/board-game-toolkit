@@ -1,7 +1,10 @@
-import { useGame, useGameEvent } from "@drock07/board-game-toolkit-react";
+import { GameTable } from "@drock07/board-game-toolkit-engine/table";
+import { useGameEvent } from "@drock07/board-game-toolkit-react";
 import { AnimatePresence, motion } from "motion/react";
+import { useState } from "react";
 import { blackjack } from ".";
 import { GameFrame } from "../../site/GameFrame";
+import { useExample } from "../../site/useExample";
 import { CardBack, PlayingCard } from "../../ui/cards";
 import { Banner, Button, OptionButton, Stat, wait } from "../../ui/kit";
 import { zoneCards } from "../../ui/zoneCards";
@@ -73,7 +76,9 @@ function Hand({
 
 export default function Blackjack() {
   // #region host
-  const g = useGame(blackjack, { players: ["p1"] });
+  const [table] = useState(() => new GameTable(blackjack, { players: ["p1"] }));
+  // This site's own: a screen on the table, showing the seat you're viewing
+  const g = useExample(table);
   // Deal one card at a time, and give the hole card a beat before it turns
   useGameEvent(g, "moved", () => wait(260));
   useGameEvent(g, "flipped", () => wait(320));

@@ -2,11 +2,14 @@ import type {
   DeepReadonly,
   GameInput,
 } from "@drock07/board-game-toolkit-engine";
-import { useGame, useGameEvent } from "@drock07/board-game-toolkit-react";
+import { GameTable } from "@drock07/board-game-toolkit-engine/table";
+import { useGameEvent } from "@drock07/board-game-toolkit-react";
 import clsx from "clsx";
 import { motion } from "motion/react";
+import { useState } from "react";
 import { dungeonCrawl } from ".";
 import { GameFrame } from "../../site/GameFrame";
+import { useExample } from "../../site/useExample";
 import {
   Banner,
   Button,
@@ -123,7 +126,11 @@ function Grid({
 }
 
 export default function DungeonCrawl() {
-  const g = useGame(dungeonCrawl, { players: ["p1"] });
+  const [table] = useState(
+    () => new GameTable(dungeonCrawl, { players: ["p1"] }),
+  );
+  // This site's own: a screen on the table, showing the seat you're viewing
+  const g = useExample(table);
   // A beat for each move and log line, so fights read as an exchange
   useGameEvent(g, "vars", () => wait(120));
 

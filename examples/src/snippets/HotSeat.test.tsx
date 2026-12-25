@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { randomBot } from "@drock07/board-game-toolkit-engine";
-import { useGame } from "@drock07/board-game-toolkit-react";
+import { GameTable } from "@drock07/board-game-toolkit-engine/table";
+import { GameScreen, useSeat } from "@drock07/board-game-toolkit-react";
 import {
   act,
   cleanup,
@@ -11,8 +12,8 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
-import { again, placeMark, ticTacToe } from "../games/tic-tac-toe";
-import { HotSeat, useFollowTurn } from "./HotSeat";
+import { placeMark, ticTacToe } from "../games/tic-tac-toe";
+import { HotSeat, openHighCard, useTurnHolder } from "./HotSeat";
 
 afterEach(cleanup);
 
@@ -22,54 +23,44 @@ const click = (name: RegExp) =>
   });
 
 test("the hand is covered until the next player takes the screen", async () => {
-  render(<HotSeat seed="s1" />);
+  render(<HotSeat screen={openHighCard("s1")} />);
   screen.getByRole("region", { name: "ann's hand" });
   await click(/^Play /);
-  // Nobody's hand is showing
-  const pass = await screen.findByRole("button", { name: "Pass to bob" });
+  // Nobody's hand is showing, but the public table still is
+  await screen.findByRole("button", { name: "Pass to bob" });
   expect(screen.queryByRole("region")).toBeNull();
-  expect(pass).toBeTruthy();
+  screen.getByText(/^ann played \d+$/);
   await click(/^Pass to bob/);
   screen.getByRole("region", { name: "bob's hand" });
   await click(/^Play /);
   await screen.findByRole("button", { name: "Pass to ann" });
 });
 
-test("useFollowTurn moves the viewer with the turn, and never to a bot", async () => {
-  const { result } = renderHook(() => {
-    const g = useGame(ticTacToe, {
-      players: ["p1", "p2"],
-      seed: "a",
-    });
-    useFollowTurn(g);
-    return g;
+const bot = randomBot("p2");
+const follow = (p2: "p2" | { id: string; controller: typeof bot }) => {
+  const table = new GameTable(ticTacToe, {
+    players: ["p1", p2],
+    seed: "a",
+    botDelay: 0,
   });
+  const game = GameScreen.connect(table);
+  return renderHook(() => useSeat(game, useTurnHolder(game))).result;
+};
+
+test("useTurnHolder follows the turn, and never to a bot", async () => {
+  const seat = follow("p2");
   for (let i = 0; i < 4; i++) {
-    const g = result.current;
-    expect(g.actors).toEqual([g.viewer]);
-    const mover = g.viewer;
+    const mover = seat.current.player;
     await act(async () => {
-      g.submit(g.legal.find(placeMark.is)!);
+      await seat.current.submit(seat.current.legal.find(placeMark.is)!);
     });
-    await waitFor(() => expect(result.current.viewer).not.toBe(mover));
+    await waitFor(() => expect(seat.current.player).not.toBe(mover));
   }
 
-  const solo = renderHook(() => {
-    const g = useGame(ticTacToe, {
-      players: ["p1", { id: "p2", controller: randomBot("p2") }],
-      seed: "a",
-      botDelay: 0,
-    });
-    useFollowTurn(g);
-    return g;
-  });
-  await waitFor(() =>
-    expect(solo.result.current.legal.length).toBeGreaterThan(0),
-  );
+  const solo = follow({ id: "p2", controller: bot });
+  await waitFor(() => expect(solo.current.legal.length).toBeGreaterThan(0));
   await act(async () => {
-    solo.result.current.submit(
-      solo.result.current.legal.find((i) => !again.is(i))!,
-    );
+    await solo.current.submit(solo.current.legal.find(placeMark.is)!);
   });
-  expect(solo.result.current.viewer).toBe("p1");
+  expect(solo.current.player).toBe("p1");
 });

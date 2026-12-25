@@ -19,7 +19,7 @@ import clsx from "clsx";
 import { useMemo, type ReactNode } from "react";
 import { sourceUrl, specSource, type CatalogEntry } from "../catalog";
 import { describeEvent, flowRows } from "./flowTree";
-import type { FrameHost } from "./GameFrame";
+import type { FrameGame } from "./GameFrame";
 import { JsonView } from "./JsonView";
 
 function Section({
@@ -114,7 +114,7 @@ function FlowTree({ game, state }: { game: GraphGame; state: State<unknown> }) {
   );
 }
 
-function Actions({ g }: { g: FrameHost }) {
+function Actions({ g }: { g: FrameGame }) {
   if (g.playing)
     return <p className="text-sm text-subtle">Playing back events…</p>;
   if (g.view.status === "finished")
@@ -153,14 +153,14 @@ function ViewerPicker({
   g,
   names,
 }: {
-  g: FrameHost;
+  g: FrameGame;
   names: Record<PlayerId, string>;
 }) {
-  const options = [...g.seats.map((s) => s.id), "spectator"];
+  const options = [...g.table.players.map((s) => s.id), "spectator"];
   const label = (v: string) =>
     v === "spectator"
       ? "Spectator"
-      : `${names[v] ?? v} · ${v}${g.seats.find((s) => s.id === v)?.bot ? " (bot)" : ""}`;
+      : `${names[v] ?? v} · ${v}${g.table.players.find((s) => s.id === v)?.bot ? " (bot)" : ""}`;
   return (
     <Listbox value={g.viewer} onChange={g.setViewer}>
       <div className="relative">
@@ -194,12 +194,12 @@ export function Inspector({
   names,
   panels,
 }: {
-  g: FrameHost;
+  g: FrameGame;
   entry: CatalogEntry;
   names: Record<PlayerId, string>;
   panels: { title: string; content: ReactNode }[];
 }) {
-  const game = g.host.game;
+  const game = g.table.game;
   const events = g.log.slice(-12).reverse();
   const files = [
     `games/${entry.slug}/game.ts`,
@@ -223,7 +223,7 @@ export function Inspector({
         </TabList>
         <TabPanels className="min-h-0 flex-1 xl:overflow-y-auto">
           <TabPanel className="flex flex-col gap-6 p-5 focus:outline-none">
-            {g.seats.length > 1 && (
+            {g.table.players.length > 1 && (
               <Section title="Viewing as">
                 <ViewerPicker g={g} names={names} />
               </Section>
@@ -265,7 +265,7 @@ export function Inspector({
                 <p className="text-sm text-subtle">No events yet.</p>
               )}
             </Section>
-            <Section title="Source" aside={`seed ${g.seed}`}>
+            <Section title="Source" aside={`seed ${g.table.seed}`}>
               <div className="flex flex-col gap-1.5">
                 {files.map((f) => (
                   <a

@@ -1,9 +1,12 @@
 import { randomBot, type PlayerId } from "@drock07/board-game-toolkit-engine";
-import { useGame, useGameEffect } from "@drock07/board-game-toolkit-react";
+import { GameTable } from "@drock07/board-game-toolkit-engine/table";
+import { useGameEffect } from "@drock07/board-game-toolkit-react";
 import clsx from "clsx";
 import { AnimatePresence, motion } from "motion/react";
+import { useState } from "react";
 import { sealedBids } from ".";
 import { GameFrame } from "../../site/GameFrame";
+import { useExample } from "../../site/useExample";
 import {
   Banner,
   Button,
@@ -22,14 +25,19 @@ const name = (p: PlayerId) => NAMES[p] ?? p;
 
 export default function SealedBids() {
   // #region host
-  const g = useGame(sealedBids, {
-    players: [
-      "p1",
-      { id: "p2", controller: randomBot("p2") },
-      { id: "p3", controller: randomBot("p3") },
-    ],
-    botDelay: 900,
-  });
+  const [table] = useState(
+    () =>
+      new GameTable(sealedBids, {
+        players: [
+          "p1",
+          { id: "p2", controller: randomBot("p2") },
+          { id: "p3", controller: randomBot("p3") },
+        ],
+        botDelay: 900,
+      }),
+  );
+  // This site's own: a screen on the table, showing the seat you're viewing
+  const g = useExample(table);
   // Give each round's result a moment on screen
   useGameEffect(g, sold, () => wait(600));
   // #endregion host

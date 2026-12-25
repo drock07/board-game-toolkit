@@ -76,6 +76,13 @@ export default tseslint.config(
       "docs/**/*.{ts,tsx}",
     ],
     extends: [reactHooks.configs.flat.recommended],
+    rules: {
+      // `onClick={() => seat.submit(input)}`: React ignores what it returns
+      "@typescript-eslint/no-misused-promises": [
+        "error",
+        { checksVoidReturn: { attributes: false } },
+      ],
+    },
   },
 
   // Library components must not depend on the consumer's CSS (see #20)

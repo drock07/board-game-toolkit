@@ -1,10 +1,12 @@
 import { randomBot, type PlayerId } from "@drock07/board-game-toolkit-engine";
-import { useGame, useGameEvent } from "@drock07/board-game-toolkit-react";
+import { GameTable } from "@drock07/board-game-toolkit-engine/table";
+import { useGameEvent } from "@drock07/board-game-toolkit-react";
 import clsx from "clsx";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { plusTwo } from ".";
 import { GameFrame } from "../../site/GameFrame";
+import { useExample } from "../../site/useExample";
 import { BackRow, CardBack, ColorCard, Fan } from "../../ui/cards";
 import { Button, Overlay, Stat, wait } from "../../ui/kit";
 import { zoneCards } from "../../ui/zoneCards";
@@ -22,14 +24,19 @@ const name = (p: PlayerId) => NAMES[p] ?? p;
 const BACK = "rgb(120,90,150)";
 
 export default function PlusTwo() {
-  const g = useGame(plusTwo, {
-    players: [
-      "p1",
-      { id: "p2", controller: randomBot("p2") },
-      { id: "p3", controller: randomBot("p3") },
-    ],
-    botDelay: 800,
-  });
+  const [table] = useState(
+    () =>
+      new GameTable(plusTwo, {
+        players: [
+          "p1",
+          { id: "p2", controller: randomBot("p2") },
+          { id: "p3", controller: randomBot("p3") },
+        ],
+        botDelay: 800,
+      }),
+  );
+  // This site's own: a screen on the table, showing the seat you're viewing
+  const g = useExample(table);
   const [selected, setSelected] = useState<string | null>(null);
   useGameEvent(g, "moved", (e) => wait(e.to === discard.id ? 450 : 70));
 
@@ -68,7 +75,7 @@ export default function PlusTwo() {
     const input = chosen && inputFor(chosen);
     if (input) {
       setSelected(null);
-      g.submit(input);
+      void g.submit(input);
     }
   };
 

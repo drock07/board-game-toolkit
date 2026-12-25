@@ -1,14 +1,12 @@
 import type { DeepReadonly } from "@drock07/board-game-toolkit-engine";
-import {
-  useGame,
-  useGameEffect,
-  useGameEvent,
-} from "@drock07/board-game-toolkit-react";
+import { GameTable } from "@drock07/board-game-toolkit-engine/table";
+import { useGameEffect, useGameEvent } from "@drock07/board-game-toolkit-react";
 import clsx from "clsx";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { enemyAttack, towerBattler } from ".";
 import { GameFrame } from "../../site/GameFrame";
+import { useExample } from "../../site/useExample";
 import { Fan } from "../../ui/cards";
 import { Banner, Button, Meter, Overlay, Stat, wait } from "../../ui/kit";
 import { zoneCards } from "../../ui/zoneCards";
@@ -69,7 +67,11 @@ function preview(effect: CardEffect, vars: Vars) {
 }
 
 export default function TowerBattler() {
-  const g = useGame(towerBattler, { players: ["p1"] });
+  const [table] = useState(
+    () => new GameTable(towerBattler, { players: ["p1"] }),
+  );
+  // This site's own: a screen on the table, showing the seat you're viewing
+  const g = useExample(table);
   const [selected, setSelected] = useState<string | null>(null);
   const [hit, setHit] = useState<Hit | null>(null);
   useGameEvent(g, "moved", () => wait(90));
@@ -134,7 +136,7 @@ export default function TowerBattler() {
               const input = chosen && playInput(chosen);
               if (input) {
                 setSelected(null);
-                g.submit(input);
+                void g.submit(input);
               }
             }}
           >

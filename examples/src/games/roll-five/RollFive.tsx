@@ -1,10 +1,13 @@
 import { turnNode } from "@drock07/board-game-toolkit-engine";
-import { useGame, useGameEvent } from "@drock07/board-game-toolkit-react";
+import { GameTable } from "@drock07/board-game-toolkit-engine/table";
+import { useGameEvent } from "@drock07/board-game-toolkit-react";
 import clsx from "clsx";
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
+import { useState } from "react";
 import { rollFive } from ".";
 import { GameFrame } from "../../site/GameFrame";
+import { useExample } from "../../site/useExample";
 import { Die } from "../../ui/Die";
 import { Button, Overlay, Stat, wait } from "../../ui/kit";
 import * as game from "./game";
@@ -167,7 +170,9 @@ function ScoreSheet({
 
 export default function RollFive() {
   // #region playback
-  const g = useGame(rollFive, { players: ["p1"] });
+  const [table] = useState(() => new GameTable(rollFive, { players: ["p1"] }));
+  // This site's own: a screen on the table, showing the seat you're viewing
+  const g = useExample(table);
   // A beat after each roll lands: the dice and the turn's roll count
   // update together, as the flow event plays back
   useGameEvent(g, "flow", () => wait(250));
@@ -208,7 +213,7 @@ export default function RollFive() {
             const input = g.legal
               .filter(game.score.is)
               .find((i) => i.args.category === c);
-            if (input) g.submit(input);
+            if (input) void g.submit(input);
           }}
         />
       }

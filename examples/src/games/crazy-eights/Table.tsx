@@ -1,11 +1,9 @@
 import type { ActionsIn, PlayerId } from "@drock07/board-game-toolkit-engine";
-import {
-  useGameEvent,
-  type UseGameResult,
-} from "@drock07/board-game-toolkit-react";
+import { useGameEvent } from "@drock07/board-game-toolkit-react";
 import clsx from "clsx";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
+import type { ExampleGame } from "../../site/useExample";
 import { BackRow, CARD_COLORS, CardBack, ColorCard, Fan } from "../../ui/cards";
 import { Button, OptionButton, Overlay, Stat, wait } from "../../ui/kit";
 import { zoneCards } from "../../ui/zoneCards";
@@ -31,7 +29,7 @@ const BACK = "rgb(76,140,125)";
  * the action row, for a page to lay out.
  */
 export function useCrazyEightsTable(
-  g: UseGameResult<Vars, ActionsIn<typeof crazyEights>>,
+  g: ExampleGame<Vars, ActionsIn<typeof crazyEights>>,
 ) {
   const [selected, setSelected] = useState<string | null>(null);
   // #region playback
@@ -102,7 +100,7 @@ export function useCrazyEightsTable(
             const input = chosen && playInput(chosen);
             if (input) {
               setSelected(null);
-              g.submit(input);
+              void g.submit(input);
             }
           }}
         >
@@ -218,7 +216,7 @@ export function useCrazyEightsTable(
                 onClick={() => setSelected(id === chosen ? null : id)}
                 onDoubleClick={() => {
                   const input = playInput(id);
-                  if (input) g.submit(input);
+                  if (input) void g.submit(input);
                 }}
                 aria-pressed={id === chosen}
                 aria-label={`${props.color} ${props.value}${playable ? "" : ", can't play"}`}

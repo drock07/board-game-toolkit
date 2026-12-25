@@ -1,8 +1,11 @@
-import { useGame, useGameEvent } from "@drock07/board-game-toolkit-react";
+import { GameTable } from "@drock07/board-game-toolkit-engine/table";
+import { useGameEvent } from "@drock07/board-game-toolkit-react";
 import clsx from "clsx";
 import { motion } from "motion/react";
+import { useState } from "react";
 import { minimaxBot, ticTacToe } from ".";
 import { GameFrame } from "../../site/GameFrame";
+import { useExample } from "../../site/useExample";
 import { Button, Hint, Overlay, Stat, wait } from "../../ui/kit";
 import * as game from "./game";
 import { markOf, type Mark } from "./game";
@@ -46,9 +49,14 @@ function MarkIcon({ mark, className }: { mark: Mark; className?: string }) {
 
 export default function TicTacToe() {
   // #region host
-  const g = useGame(ticTacToe, {
-    players: ["p1", { id: "p2", controller: minimaxBot }],
-  });
+  const [table] = useState(
+    () =>
+      new GameTable(ticTacToe, {
+        players: ["p1", { id: "p2", controller: minimaxBot }],
+      }),
+  );
+  // This site's own: a screen on the table, showing the seat you're viewing
+  const g = useExample(table);
   useGameEvent(g, "vars", () => wait(150));
   // #endregion host
 

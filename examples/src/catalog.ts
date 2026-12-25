@@ -50,7 +50,7 @@ export const catalog: CatalogEntry[] = [
     Page: lazy(() => import("./games/tic-tac-toe/TicTacToe")),
     notes: [
       'The board is nine cells in vars. A session loops forever: a step clears the board and draws a random starter, turns runs from that seat until the board is decided, a step records the result, and a prompt labelled "Play again" waits.',
-      "The computer is a bot: a function from its legal inputs (and its view) to one of them. The host runs it when its seat may act, after a short delay, and the engine checks its input like anyone else's.",
+      "The computer is a bot: a function from its legal inputs (and its view) to one of them. The table runs it when its seat may act, after a short delay, and the engine checks its input like anyone else's.",
     ],
   },
   {
