@@ -79,7 +79,7 @@ export function viewEntities<V, P>(
  * rules code. In seat order, then index order; only `player`'s when given.
  *
  * @example
- * viewZones(g.view, factory).map((f) => viewEntities(g.view, f));
+ * viewZones(seat.view, factory).map((f) => viewEntities(seat.view, f));
  */
 export function viewZones<V, P>(
   v: View<V>,
