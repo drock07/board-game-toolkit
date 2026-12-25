@@ -31,7 +31,7 @@ export type TableMessage<V = unknown, I = unknown> =
       seats: Viewer[];
       views: Record<Viewer, View<V>>;
     }
-  /** What a move did. Parts are numbered in order. */
+  /** What a move did, or some of it: a `sync` event starts a new part. Numbered in order. */
   | { type: "part"; part: number; steps: Step<V>[] }
   /** Moves are open once `part` has played: who may act, and each seat's legal inputs. */
   | {
@@ -40,6 +40,8 @@ export type TableMessage<V = unknown, I = unknown> =
       actors: PlayerId[];
       legal: Record<Viewer, I[]>;
     }
+  /** No move is accepted until these seats' screens catch up, after everyone acted at once. Ends with `open`. */
+  | { type: "holding"; for: Viewer[] }
   /** The answer to a `submit`, with why it was rejected, if it was. */
   | { type: "answer"; id: number; reason?: string };
 

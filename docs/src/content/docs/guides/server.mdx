@@ -21,7 +21,7 @@ memory.
 ## The order of things
 
 1. The server makes a table, with no players yet:
-   `new GameTable(highCard)`.
+   `new GameTable(highCard, { syncTimeout: 10_000 })`.
 2. A player's browser opens a WebSocket and a screen on it.
 3. Your server works out who they are, and connects them to the table.
 4. When everyone's there, your server starts the game.
@@ -101,7 +101,19 @@ GameScreen.connect<typeof highCard>({
 ## Playing at different speeds
 
 Each screen plays events back at its own pace, so one player's animations
-don't hold up another's. Bots wait until every player's screen has caught up.
+don't hold up another's. Two things wait for every player's screen to catch
+up: the bots, and the
+[result of everyone acting at once](/board-game-toolkit/guides/animating-events/#results-everyone-sees-together),
+which starts on every screen together.
+
+- **Set `syncTimeout`** on a server: how many milliseconds to wait for a screen
+  that's behind. Without it, one background tab or dead connection can hold
+  the game up for good. After the timeout the game goes on without that
+  screen, and waits for it again once it has caught up.
+- **A closed connection** isn't waited for.
+- **Someone only watching** isn't either. For a shared display, like a TV, that
+  should be, connect it with `{ seats: ["spectator"], waitFor: true }`.
+- **To say who everyone is waiting for**, show `waitingFor` from `useScreen`.
 
 ## What's safe, and what's up to you
 

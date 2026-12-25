@@ -15,18 +15,19 @@ each player gets only the ones they may see.
 
 ## The events
 
-| Event       | When                                                                                                                             |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `created`   | `tx.create`: carries the new entity.                                                                                             |
-| `moved`     | `tx.move`, `tx.moveTop`: the entities, each one's old zone (`from`), the new zone (`to`), and `at: "bottom"` if they went under. |
-| `shuffled`  | `tx.shuffle`: the zone's entities in their new order, with new refs.                                                             |
-| `flipped`   | `tx.flip`, or a `"top"` zone turning its cards: the entity.                                                                      |
-| `updated`   | `tx.update`: the entity with its new props.                                                                                      |
-| `destroyed` | `tx.destroy`: the entity as it was.                                                                                              |
-| `vars`      | A transaction changed the vars: the new vars.                                                                                    |
-| `effect`    | `tx.cause`: the effect's `name` and `data`. See [Effects](/board-game-toolkit/concepts/effects/).                                |
-| `flow`      | What the flow waits on, or what nodes show, changed: `waiting` and `shown`.                                                      |
-| `ended`     | `tx.end`: the result.                                                                                                            |
+| Event       | When                                                                                                                                                                                     |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `created`   | `tx.create`: carries the new entity.                                                                                                                                                     |
+| `moved`     | `tx.move`, `tx.moveTop`: the entities, each one's old zone (`from`), the new zone (`to`), and `at: "bottom"` if they went under.                                                         |
+| `shuffled`  | `tx.shuffle`: the zone's entities in their new order, with new refs.                                                                                                                     |
+| `flipped`   | `tx.flip`, or a `"top"` zone turning its cards: the entity.                                                                                                                              |
+| `updated`   | `tx.update`: the entity with its new props.                                                                                                                                              |
+| `destroyed` | `tx.destroy`: the entity as it was.                                                                                                                                                      |
+| `vars`      | A transaction changed the vars: the new vars.                                                                                                                                            |
+| `effect`    | `tx.cause`: the effect's `name` and `data`. See [Effects](/board-game-toolkit/concepts/effects/).                                                                                        |
+| `flow`      | What the flow waits on, or what nodes show, changed: `waiting` and `shown`.                                                                                                              |
+| `ended`     | `tx.end`: the result.                                                                                                                                                                    |
+| `sync`      | An `everyone` or `simultaneous` ended. Nothing else changed; a table uses it to [show the result together](/board-game-toolkit/guides/animating-events/#results-everyone-sees-together). |
 
 An event that touches an entity carries the entity **as it is afterwards**.
 That one choice is what makes the rest simple: replaying is a fold, and

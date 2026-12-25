@@ -51,6 +51,7 @@ describe("GameScreen", () => {
       seats: ["p1", "p2", "spectator"],
       actors: ["p1"],
       playing: false,
+      waitingFor: [],
     });
     const legal = (p: string) => screen.getSeat(p).legal.map((i) => i.action);
     expect(legal("p1")).toEqual(["draw", "drawTwo"]);

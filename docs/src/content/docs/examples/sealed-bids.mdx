@@ -44,7 +44,8 @@ their zone:
 <Source file="games/sealed-bids/game.ts" region="placeBid" />
 
 **A sale is an effect the page waits on.** `sold` is an effect with no
-`resolve`: just a typed event. The page gives each result a moment on screen
+`resolve`: just a typed event. Online, every player sees the result together,
+because it follows an `everyone`. The page gives each result a moment on screen
 with `useGameEffect`, and the bots get a delay so you can watch them:
 
 <Source file="games/sealed-bids/SealedBids.tsx" region="host" />

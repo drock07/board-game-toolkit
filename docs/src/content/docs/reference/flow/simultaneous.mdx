@@ -53,6 +53,11 @@ after it.
   holds only that player; the others keep going. An ability with
   `pause: "everyone"` holds every fiber while it runs. See
   [Effects and abilities](/board-game-toolkit/reference/flow/effects/).
+- **Everyone sees what follows together.** With players on several devices, a table waits for
+  every screen to catch up before it sends what comes next, and again before
+  the next move. The rules don't notice, and nor does a game on one device. See
+  [Results everyone sees together](/board-game-toolkit/guides/animating-events/#results-everyone-sees-together).
+  Not inside another `simultaneous`, where the other players are still busy.
 - **Every player.** There's no option to choose the players. Branch on
   `s.actor` in the body to give some players nothing to do.
 

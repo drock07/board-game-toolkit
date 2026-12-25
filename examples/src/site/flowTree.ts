@@ -111,6 +111,8 @@ export function describeEvent(e: ViewEvent): string {
       return `${e.name} ${short(e.data)}`;
     case "ended":
       return `ended ${short(e.result)}`;
+    case "sync":
+      return "sync: everyone is done";
     case "flow": {
       const w = e.waiting
         .map((x) => `${x.actors.join(", ")}${x.label ? ` (${x.label})` : ""}`)

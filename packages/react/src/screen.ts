@@ -49,6 +49,13 @@ export interface ScreenSnapshot {
   actors: readonly PlayerId[];
   /** True while events are playing back. */
   playing: boolean;
+  /**
+   * The seats on other screens that everyone is waiting for. When a round of
+   * everyone acting at once ends, all the screens catch up before the result
+   * shows, and again before the next move. Empty while this screen is still
+   * playing back itself.
+   */
+  waitingFor: readonly Viewer[];
 }
 
 /** What one seat shows now. */
@@ -56,8 +63,9 @@ export interface SeatSnapshot<V, Actions> {
   player: Viewer;
   /**
    * The displayed view. Lags the table's state while events play back, one
-   * event at a time (`shown` included); meanwhile its `waiting` is empty,
-   * since nothing can be answered until playback ends.
+   * event at a time (`shown` included). Its `waiting` is empty then, and
+   * while the table waits for another screen, since nothing can be
+   * answered yet.
    */
   view: View<V>;
   /**
@@ -109,7 +117,7 @@ interface Seat<V, Actions> {
   log: readonly ViewEvent<V>[];
   snapshot?: SeatSnapshot<V, Actions>;
   /** What `snapshot` was made from, to keep it while nothing changes. */
-  from?: { view: View<V>; playing: boolean };
+  from?: { view: View<V>; closed: boolean };
 }
 
 const NONE: readonly never[] = [];
@@ -135,6 +143,9 @@ export class GameScreen<V, Actions> {
   private open:
     | Extract<TableMessage<V, InputOf<Actions>>, { type: "open" }>
     | undefined;
+
+  /** The seats the table is waiting for, until the next `open`. */
+  private holding: readonly Viewer[] | undefined;
 
   /** Parts still to play, and the last one received and acknowledged. */
   private queue: { part: number; steps: Step<V>[] }[] = [];
@@ -298,6 +309,7 @@ export class GameScreen<V, Actions> {
         this.pumping = false;
         this.queue = [];
         this.open = undefined;
+        this.holding = undefined;
         this.status = "started";
         this.players = message.players;
         this.seatIds = message.seats;
@@ -314,8 +326,14 @@ export class GameScreen<V, Actions> {
         this.emit();
         void this.pump();
         break;
+      case "holding":
+        this.holding = message.for;
+        this.open = undefined;
+        this.emit();
+        break;
       case "open":
         this.open = message;
+        this.holding = undefined;
         this.emit();
         break;
       case "answer": {
@@ -408,6 +426,8 @@ export class GameScreen<V, Actions> {
     const playing = this.pumping || this.queue.length > 0;
     const open =
       !playing && this.open?.part === this.received ? this.open : undefined;
+    // Nothing can be answered now, whatever the flow is waiting on
+    const closed = playing || this.holding !== undefined;
     const moving = new Set([...this.submits.values()].map((s) => s.player));
     for (const [player, seat] of this.seats) {
       const legal =
@@ -417,15 +437,15 @@ export class GameScreen<V, Actions> {
       if (
         was &&
         seat.from?.view === seat.view &&
-        seat.from.playing === playing &&
+        seat.from.closed === closed &&
         was.legal === legal &&
         was.log === seat.log
       )
         continue;
-      seat.from = { view: seat.view, playing };
+      seat.from = { view: seat.view, closed };
       seat.snapshot = {
         player,
-        view: playing ? { ...seat.view, waiting: [] } : seat.view,
+        view: closed ? { ...seat.view, waiting: [] } : seat.view,
         legal,
         log: seat.log,
       };
@@ -436,6 +456,10 @@ export class GameScreen<V, Actions> {
       seats: this.seatIds,
       actors: open?.actors ?? NONE,
       playing,
+      waitingFor:
+        playing || !this.holding
+          ? NONE
+          : this.holding.filter((s) => !this.seats.has(s)),
     };
     for (const s of [...this.subscribers]) s();
   }

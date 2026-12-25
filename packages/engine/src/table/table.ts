@@ -3,6 +3,7 @@ import {
   apply,
   init,
   legalInputs,
+  replay,
   view,
   viewEvents,
 } from "../define/play.js";
@@ -55,20 +56,41 @@ export interface GameTableOptions<V, Actions> {
   state?: State<V>;
   /** Milliseconds a bot waits before answering, for pacing. Defaults to 500. */
   botDelay?: number;
+  /**
+   * How many milliseconds to wait for a screen that's behind, when the
+   * end of an `everyone` or a bot is waiting for it. After that the game goes on without
+   * it until it catches up. Defaults to waiting forever, which suits one
+   * device; set it on a server, where a connection can stall.
+   */
+  syncTimeout?: number;
 }
 
-/** Which seats a connection gets. */
-export type ConnectOptions =
+/**
+ * Which seats a connection gets: one `player`'s, or several `seats`, for a
+ * screen that people share.
+ */
+export type ConnectOptions = (PlayerSeats | SharedSeats) & {
   /**
-   * One player's. Before the start this adds them to the game; after it,
-   * someone who isn't in the game watches as a spectator.
+   * Whether the game waits for this screen. Defaults to whether
+   * it has a player's seat. Say `true` for a shared display that only
+   * watches, like a TV.
    */
-  | { player: PlayerId; name?: string }
+  waitFor?: boolean;
+};
+
+interface PlayerSeats {
   /**
-   * Several, for a screen that people share. `["spectator"]` only watches,
-   * and `"all"` shows every seat and a spectator's.
+   * Before the start this adds them to the game; after it, someone who
+   * isn't in the game watches as a spectator.
    */
-  | { seats: readonly Viewer[] | "all" };
+  player: PlayerId;
+  name?: string;
+}
+
+interface SharedSeats {
+  /** `["spectator"]` only watches, and `"all"` shows every seat and a spectator's. */
+  seats: readonly Viewer[] | "all";
+}
 
 /** The table's side of one connection. */
 export interface TableClient {
@@ -86,6 +108,16 @@ interface Connection<V, I> {
   /** The last part sent, and the last the screen says it has finished showing. */
   sent: number;
   played: number;
+  waitFor: boolean | undefined;
+  /** It took too long, so nothing waits for it until it catches up. */
+  late: boolean;
+}
+
+/** A stretch of a move's events, sent to screens together. */
+interface Part<V> {
+  events: GameEvent<V>[];
+  /** Starts at a `sync`, so it's held until the screens catch up. */
+  sync: boolean;
 }
 
 // Only picks a seed; the game itself draws from the seeded generator
@@ -113,6 +145,7 @@ const isRecord = (x: unknown): x is Record<string, unknown> =>
 export class GameTable<V, Actions> {
   readonly game: Game<V, Actions>;
   private readonly botDelay: number;
+  private readonly syncTimeout: number | undefined;
   private readonly connections = new Set<Connection<V, InputOf<Actions>>>();
   private readonly listeners = new Set<() => void>();
 
@@ -123,6 +156,15 @@ export class GameTable<V, Actions> {
   private _inputs: InputOf<Actions>[] = [];
   /** The number of the last part. Never reset, so an old one can't be mistaken for new. */
   private part = 0;
+  /**
+   * A move with a `sync` in it that some screen hasn't finished showing: its
+   * parts still to send, and what a screen joining now should see, which is
+   * the state before it plus the events sent so far.
+   */
+  private hold:
+    | { parts: Part<V>[]; before: State<V>; sent: GameEvent<V>[]; told: string }
+    | undefined;
+  private lateTimer: ReturnType<typeof setTimeout> | undefined;
 
   /** Messages waiting to go out, so a move made while sending can't overtake them. */
   private outbox: (() => void)[] = [];
@@ -136,6 +178,7 @@ export class GameTable<V, Actions> {
   constructor(game: Game<V, Actions>, opts: GameTableOptions<V, Actions> = {}) {
     this.game = game;
     this.botDelay = opts.botDelay ?? 500;
+    this.syncTimeout = opts.syncTimeout;
     this._seed = opts.seed ?? randomSeed();
     const { state, players } = opts;
     if (state) {
@@ -225,21 +268,20 @@ export class GameTable<V, Actions> {
 
   /** Plays an input. Returns why it was rejected, or undefined if it was played. */
   submit(input: InputOf<Actions>): string | undefined {
-    if (!this._state) return "The game hasn't started";
-    const out = apply(this.game, this._state, input);
+    const before = this._state;
+    if (!before) return "The game hasn't started";
+    if (this.hold) return `Waiting for ${this.behindNames().join(", ")}`;
+    const out = apply(this.game, before, input);
     if (!out.ok) return out.reason;
     this._state = out.state;
     this._inputs.push(input);
-    this.part++;
-    const stepsFor = this.steps(out.events);
-    for (const c of this.connections) {
-      c.sent = this.part;
-      this.post(c, { type: "part", part: this.part, steps: stepsFor(c.seats) });
-    }
-    this.postOpen(this.connections);
-    this.flush();
+    const parts = this.cut(out.events);
+    if (parts.some((p) => p.sync))
+      this.hold = { parts, before, sent: [], told: "" };
+    if (!parts[0]!.sync) this.postPart(parts.shift()!);
+    if (!this.hold) this.postOpen(this.connections);
+    this.advance();
     this.notify();
-    this.scheduleBots();
     return undefined;
   }
 
@@ -274,6 +316,8 @@ export class GameTable<V, Actions> {
       seats: [],
       sent: 0,
       played: -1,
+      waitFor: opts.waitFor,
+      late: false,
     };
     if (!this._state && wants !== "all") {
       const name = "player" in opts ? opts.name : undefined;
@@ -290,10 +334,14 @@ export class GameTable<V, Actions> {
       ]);
     }
     this.connections.add(connection);
-    if (this._state) this.postStart([connection]);
-    else this.postWaiting();
-    this.flush();
-    if (!this._state) this.notify();
+    if (this._state) {
+      this.postStart([connection]);
+      this.advance();
+    } else {
+      this.postWaiting();
+      this.flush();
+      this.notify();
+    }
 
     const client: TableClient = {
       receive: (message) => {
@@ -311,13 +359,14 @@ export class GameTable<V, Actions> {
   /** Stops the bots and drops every connection. */
   close(): void {
     clearTimeout(this.botTimer);
+    clearTimeout(this.lateTimer);
     this.connections.clear();
     this.listeners.clear();
   }
 
   private disconnect(connection: Connection<V, InputOf<Actions>>) {
     if (!this.connections.delete(connection)) return;
-    if (this._state) return this.scheduleBots();
+    if (this._state) return this.advance();
     // Before the start, leaving gives the seat up, unless another screen has it
     const holds = (c: typeof connection, id: PlayerId) =>
       c.wants !== "all" && c.wants.includes(id);
@@ -338,7 +387,8 @@ export class GameTable<V, Actions> {
     if (!isRecord(message)) return;
     if (message.type === "played" && Number.isInteger(message.part)) {
       c.played = Math.max(c.played, Math.min(message.part as number, c.sent));
-      this.scheduleBots();
+      if (c.played >= c.sent) c.late = false;
+      this.advance();
     }
     if (message.type === "submit" && typeof message.id === "number") {
       const reason = this.submitFrom(c, message.input);
@@ -450,17 +500,48 @@ export class GameTable<V, Actions> {
       c.seats = this.seatsOf(c.wants);
       c.sent = this.part;
       c.played = -1;
+      c.late = false;
       this.post(c, {
         type: "start",
         part: this.part,
         players: [...this._players],
         seats: c.seats,
-        views: Object.fromEntries(
-          c.seats.map((s) => [s, view(this.game, this.state, s)]),
-        ),
+        views: Object.fromEntries(c.seats.map((s) => [s, this.viewNow(s)])),
       });
     }
-    this.postOpen(targets);
+    if (!this.hold) this.postOpen(targets);
+    else this.hold.told = ""; // tell the newcomer too
+  }
+
+  /** What a seat may see so far, which leaves out anything held back. */
+  private viewNow(seat: Viewer): View<V> {
+    if (!this.hold) return view(this.game, this.state, seat);
+    const { before, sent } = this.hold;
+    return replay(
+      view(this.game, before, seat),
+      viewEvents(this.game, sent, seat),
+    );
+  }
+
+  /** Splits a move's events at each `sync`. */
+  private cut(events: readonly GameEvent<V>[]): Part<V>[] {
+    const parts: Part<V>[] = [];
+    for (const e of events) {
+      const sync = e.type === "sync";
+      if (sync || !parts.length) parts.push({ events: [e], sync });
+      else parts.at(-1)!.events.push(e);
+    }
+    return parts.length ? parts : [{ events: [], sync: false }];
+  }
+
+  private postPart({ events }: Part<V>) {
+    this.part++;
+    this.hold?.sent.push(...events);
+    const stepsFor = this.steps(events);
+    for (const c of this.connections) {
+      c.sent = this.part;
+      this.post(c, { type: "part", part: this.part, steps: stepsFor(c.seats) });
+    }
   }
 
   private postOpen(to: Iterable<Connection<V, InputOf<Actions>>>) {
@@ -510,13 +591,16 @@ export class GameTable<V, Actions> {
 
   private begin(state: State<V>) {
     clearTimeout(this.botTimer);
+    clearTimeout(this.lateTimer);
+    this.lateTimer = undefined;
+    this.hold = undefined;
     this.botAsked = undefined;
     this.botRandom = seededRandom(`bots:${this._seed}`);
     this._state = state;
     this._inputs = [];
     this.part++;
     this.postStart(this.connections);
-    this.flush();
+    this.advance();
     this.notify();
   }
 
@@ -532,15 +616,77 @@ export class GameTable<V, Actions> {
   }
 
   /**
-   * Whether the screens have shown everything so far. Players' screens
-   * count, or whoever is watching when no player is connected. With no
-   * screens at all the bots rest.
+   * The screens that count: those with a player's seat, unless `waitFor`
+   * says otherwise, or whoever is watching when there are none.
    */
-  private caughtUp() {
-    const all = [...this.connections];
-    const playing = all.filter((c) => c.seats.some((s) => s !== "spectator"));
-    const counted = playing.length ? playing : all;
-    return counted.length > 0 && counted.every((c) => c.played >= c.sent);
+  private counted() {
+    const all = [...this.connections].filter((c) => c.waitFor !== false);
+    const main = all.filter(
+      (c) => c.waitFor ?? c.seats.some((s) => s !== "spectator"),
+    );
+    return main.length ? main : all;
+  }
+
+  /** The screens that count and haven't shown everything sent to them. */
+  private behind() {
+    return this.counted().filter((c) => !c.late && c.played < c.sent);
+  }
+
+  private behindNames() {
+    const seats = new Set(this.behind().flatMap((c) => c.seats));
+    return [...seats].map(
+      (s) => this._players.find((p) => p.id === s)?.name ?? s,
+    );
+  }
+
+  /**
+   * Does whatever was waiting for the screens to catch up: sends the next
+   * held part, opens the moves again, and asks the bots. Run whenever a
+   * screen might have caught up, joined or left.
+   */
+  private advance() {
+    while (this.hold && !this.behind().length) {
+      const next = this.hold.parts.shift();
+      if (next) this.postPart(next);
+      else {
+        this.hold = undefined;
+        this.postOpen(this.connections);
+      }
+    }
+    if (this.hold) {
+      const seats = [...new Set(this.behind().flatMap((c) => c.seats))];
+      const told = JSON.stringify(seats);
+      if (told !== this.hold.told) {
+        this.hold.told = told;
+        for (const c of this.connections)
+          this.post(c, { type: "holding", for: seats });
+      }
+    }
+    this.flush();
+    this.scheduleBots();
+    this.watchForLate();
+  }
+
+  /** Stops waiting for screens that take longer than `syncTimeout`. */
+  private watchForLate() {
+    const waiting =
+      this.syncTimeout !== undefined &&
+      this.behind().length > 0 &&
+      (this.hold !== undefined || this.nextBotTurn() !== undefined);
+    if (!waiting) {
+      clearTimeout(this.lateTimer);
+      this.lateTimer = undefined;
+    } else
+      this.lateTimer ??= setTimeout(() => {
+        this.lateTimer = undefined;
+        for (const c of this.behind()) c.late = true;
+        this.advance();
+      }, this.syncTimeout);
+  }
+
+  /** With no screens at all, the bots rest. */
+  private botsMayMove() {
+    return !this.hold && this.counted().length > 0 && !this.behind().length;
   }
 
   /** The first bot seat that may act now and has something legal to do. */
@@ -556,7 +702,7 @@ export class GameTable<V, Actions> {
   }
 
   private scheduleBots() {
-    if (this.botAsked === this._state || !this.caughtUp()) return;
+    if (this.botAsked === this._state || !this.botsMayMove()) return;
     clearTimeout(this.botTimer);
     const turn = this.nextBotTurn();
     if (!turn) return;
@@ -564,7 +710,7 @@ export class GameTable<V, Actions> {
     this.botAsked = at;
     this.botTimer = setTimeout(() => {
       // A screen joined since; asked again once it has caught up
-      if (!this.caughtUp()) this.botAsked = undefined;
+      if (!this.botsMayMove()) this.botAsked = undefined;
       else void this.askBot(turn, at);
     }, this.botDelay);
   }
