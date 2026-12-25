@@ -1,19 +1,25 @@
 /**
- * The React host: `useGame`, `useGameEvent`, `useGameEffect`, and the
- * framework-free `GameHost` they wrap.
+ * The React package: `useScreen`, `useSeat`, `useGameEvent`, `useGameEffect`,
+ * and the framework-free `GameScreen` they read.
  *
  * @module @drock07/board-game-toolkit-react
  */
-export { useGame, useGameEffect, useGameEvent } from "./hooks.js";
-export type { EventOfType, UseGameResult } from "./hooks.js";
-export { GameHost } from "./host.js";
+export {
+  useGameEffect,
+  useGameEvent,
+  useScreen,
+  useSeat,
+  useTableState,
+} from "./hooks.js";
+export type { UseSeatResult } from "./hooks.js";
+export { GameScreen } from "./screen.js";
 export type {
-  Bot,
-  Controller,
+  Channel,
   EventHandler,
+  EventOfType,
   EventType,
-  GameHostOptions,
-  GameSnapshot,
-  PlayerSeat,
-  Viewer,
-} from "./host.js";
+  GameScreenOptions,
+  ScreenOf,
+  ScreenSnapshot,
+  SeatSnapshot,
+} from "./screen.js";

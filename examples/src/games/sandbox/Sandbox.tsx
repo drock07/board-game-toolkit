@@ -1,7 +1,10 @@
-import { useGame, useGameEvent } from "@drock07/board-game-toolkit-react";
+import { GameTable } from "@drock07/board-game-toolkit-engine/table";
+import { useGameEvent } from "@drock07/board-game-toolkit-react";
 import { AnimatePresence, motion } from "motion/react";
+import { useState } from "react";
 import { sandbox } from ".";
 import { GameFrame } from "../../site/GameFrame";
+import { useExample } from "../../site/useExample";
 import { CardBack, PlayingCard } from "../../ui/cards";
 import { Button, Stat, wait } from "../../ui/kit";
 import { zoneCards } from "../../ui/zoneCards";
@@ -10,7 +13,9 @@ import { deck as deckZone, discardPile, hand as handZone } from "./game";
 
 export default function Sandbox() {
   // #region host
-  const g = useGame(sandbox, { players: ["p1"] });
+  const [table] = useState(() => new GameTable(sandbox, { players: ["p1"] }));
+  // This site's own: a screen on the table, showing the seat you're viewing
+  const g = useExample(table);
   useGameEvent(g, "moved", () => wait(120));
   useGameEvent(g, "shuffled", () => wait(300));
   // #endregion host
@@ -110,7 +115,7 @@ export default function Sandbox() {
                     const input = g.legal
                       .filter(game.discard.is)
                       .find((i) => i.args.card === c.entity?.id);
-                    if (input) g.submit(input);
+                    if (input) void g.submit(input);
                   }}
                   aria-label={`Discard ${c.entity.props.rank} of ${c.entity.props.suit}`}
                   className="rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"

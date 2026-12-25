@@ -10,10 +10,10 @@ deterministic engine: `apply(game, state, input) → { state, events, prompts }`
 
 ## Packages
 
-| Package                                                | Description                                       |
-| ------------------------------------------------------ | ------------------------------------------------- |
-| [@drock07/board-game-toolkit-engine](packages/engine/) | State model, ops, seeded RNG, flow interpreter    |
-| [@drock07/board-game-toolkit-react](packages/react/)   | React host: hooks, event playback, bots, devtools |
+| Package                                                | Description                                    |
+| ------------------------------------------------------ | ---------------------------------------------- |
+| [@drock07/board-game-toolkit-engine](packages/engine/) | State model, ops, seeded RNG, flow interpreter |
+| [@drock07/board-game-toolkit-react](packages/react/)   | React hooks, event playback, devtools          |
 
 ## Development
 
@@ -45,7 +45,7 @@ pnpm dev:docs     # Run the docs site locally
 ```
 packages/
   engine/   # The engine: no UI, only depends on immer
-  react/    # React host (depends on engine)
+  react/    # React hooks and screens (depends on engine)
 examples/   # Example games, their UIs and tests, and the docs' code snippets
 docs/       # The docs site (Astro + Starlight), deployed on each release
 ```

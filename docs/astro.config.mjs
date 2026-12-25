@@ -31,6 +31,7 @@ export default defineConfig({
         engineApi({
           entryPoints: [
             "../packages/engine/src/index.ts",
+            "../packages/engine/src/table/index.ts",
             "../packages/engine/src/testing/index.ts",
             "../packages/engine/src/kinds/index.ts",
           ],

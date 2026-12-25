@@ -20,8 +20,8 @@ You describe a game in one place, with typed values:
   can take, and a **flow**: a tree of nodes for rounds, turns and choices, and
   the order they happen in.
 
-A pure, deterministic engine runs the game. A host, such as the React hook
-`useGame`, puts it on screen.
+A pure, deterministic engine runs the game. A table holds a
+running game, on one device or a server, and React hooks put it on screen.
 
 <Architecture />
 
@@ -47,10 +47,10 @@ replays and reproducible bug reports for free. And because each player gets a
 
 ## What's in the box
 
-| Package                              | What it does                                                                                                                                    |
-| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@drock07/board-game-toolkit-engine` | Entities and zones, the flow, views and events, effects and abilities, the seeded RNG, saves, and `/testing`: bots, replays, fuzzing.           |
-| `@drock07/board-game-toolkit-react`  | `useGame`, `useGameEvent` and `useGameEffect` for React, the framework-free `GameHost`, and `/devtools`: a live flow graph and fiber inspector. |
+| Package                              | What it does                                                                                                                                                                         |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `@drock07/board-game-toolkit-engine` | Entities and zones, the flow, views and events, effects and abilities, the seeded RNG, saves, `/table`: running games, bots and online play, and `/testing`: bots, replays, fuzzing. |
+| `@drock07/board-game-toolkit-react`  | `useSeat`, `useScreen`, `useGameEvent` and `useGameEffect`, the framework-free `GameScreen`, and `/devtools`: a live flow graph and fiber inspector.                                 |
 
 The engine has no dependencies and no UI. Use it on its own in Node, on a
 server, or with another UI framework.

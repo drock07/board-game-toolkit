@@ -7,7 +7,7 @@ sidebar:
 
 import Source from "../../../components/Source.astro";
 
-A bot plays a seat. It's a function the host calls whenever that seat may
+A bot plays a seat. It's a function the table calls whenever that seat may
 act, `(legal, { view, player, random }) => input`: it gets the seat's legal
 inputs and what the seat may see, and returns one of the inputs.
 
@@ -19,10 +19,10 @@ inputs and what the seat may see, and returns one of the inputs.
 - **`random`** is a seeded generator for the bot's own choices, apart from
   the game's. Use it for tie-breaks, so games with bots replay.
 
-The React host's `Bot` type may return a promise, for a bot that thinks in a
+The table's `Bot` type may return a promise, for a bot that thinks in a
 Web Worker or asks a server. The testing entry point's `SyncBot` is the same
 shape without the promise, so tests can play whole games synchronously. A
-`SyncBot` works as a host bot too; the examples write theirs that way.
+`SyncBot` works at a table too; the examples write theirs that way.
 
 ## The simplest bot
 
@@ -64,20 +64,20 @@ each entry to a card with typed props; a placeholder wouldn't pass it.
 
 ## Seat a bot
 
-Give a seat a `controller` in `useGame`:
+Give a seat a `controller` when you make the table:
 
-<Source file="games/sealed-bids/SealedBids.tsx" region="host" />
+<Source file="snippets/Board.tsx" region="setup" />
 
-- A bare id, like `"p1"`, is a human seat. Its legal inputs are in `g.legal`
-  when it's the viewer.
+- A bare id, like `"p1"`, is a person's seat. Its legal inputs are in `seat.legal`.
 - **`botDelay`** is how long a bot waits before answering, in milliseconds,
   so people can follow. It defaults to 500.
 
-The host asks a bot when its seat may act, has something legal to do, and
-event playback has finished. It hands the bot that seat's view of the
-committed state, and drops the answer if the game moved on while the bot was
+The table asks a bot when its seat may act, has something legal to do, and
+the players' screens have finished playing back. With no screens connected,
+bots rest. It hands the bot that seat's view of the
+state, and drops the answer if the game moved on while the bot was
 thinking. The engine checks a bot's input like anyone else's; if it's
-rejected, the host logs why.
+rejected, the table logs why.
 
 Bots' `random` is seeded from the game's seed, so a game with a fixed seed
 plays out the same way each time.
@@ -85,7 +85,7 @@ plays out the same way each time.
 ## Bots in tests
 
 `playBots` from the testing entry point plays a game with bots, without a
-host:
+table:
 
 <Source file="snippets/bots.test.ts" region="playBots" title={false} />
 

@@ -1,72 +1,95 @@
 // @vitest-environment jsdom
 import { viewEntities } from "@drock07/board-game-toolkit-engine";
+import { GameTable } from "@drock07/board-game-toolkit-engine/table";
 import { act, renderHook } from "@testing-library/react";
-import { createElement } from "react";
+import { createElement, StrictMode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
-import { useGame, useGameEffect, useGameEvent } from "../hooks.js";
+import {
+  useGameEffect,
+  useGameEvent,
+  useScreen,
+  useSeat,
+  useTableState,
+} from "../hooks.js";
+import { GameScreen } from "../screen.js";
 import { drawGame, drew, hand } from "./games.js";
 
-test("useGame renders the view and plays events through useGameEvent and useGameEffect", async () => {
+const open = () => {
+  const table = new GameTable(drawGame, { players: ["p1", "p2"], seed: "s" });
+  return { table, screen: GameScreen.connect(table) };
+};
+
+test("hooks show a seat and play its events, in StrictMode too", async () => {
+  const { table, screen } = open();
   const moved: number[] = [];
   const effects: { by: string; count: number }[] = [];
-  const { result } = renderHook(() => {
-    const g = useGame(drawGame, { players: ["p1", "p2"], seed: "s" });
-    useGameEvent(g, "moved", (event, view) => {
-      // Typed by the event type
-      moved.push(
-        event.entities.length,
-        viewEntities(view, hand.of("p1")).length,
+  const { result } = renderHook(
+    () => {
+      const seat = useSeat(screen, "p1");
+      useGameEvent(seat, "moved", (event, view) => {
+        // Typed by the event type
+        moved.push(
+          event.entities.length,
+          viewEntities(view, hand.of("p1")).length,
+        );
+      });
+      // Typed by the effect: `d.count` is a number
+      useGameEffect(
+        seat,
+        drew,
+        (d) => void effects.push({ by: d.by, count: d.count }),
       );
-    });
-    // Typed by the effect: `d.count` is a number
-    useGameEffect(
-      g,
-      drew,
-      (d) => void effects.push({ by: d.by, count: d.count }),
-    );
-    return g;
-  });
-  expect(result.current.legal.map((i) => i.action)).toEqual([
+      return { seat, ...useScreen(screen), state: useTableState(table) };
+    },
+    { wrapper: StrictMode },
+  );
+  expect(result.current.seat.legal.map((i) => i.action)).toEqual([
     "draw",
     "drawTwo",
   ]);
   await act(async () => {
-    result.current.submit(drawGame.action("drawTwo").by("p1"));
-    await Promise.resolve();
+    await result.current.seat.submit(drawGame.action("drawTwo").by("p1"));
   });
   expect(moved).toEqual([2, 2]);
   expect(effects).toEqual([{ by: "p1", count: 2 }]);
-  expect(viewEntities(result.current.view, hand.of("p1"))).toHaveLength(2);
-  expect(result.current.playing).toBe(false);
-  expect(result.current.log.map((e) => e.type)).toEqual([
-    "moved",
-    "effect",
-    "flow",
-  ]);
+  const { seat, playing, actors, state } = result.current;
+  expect(viewEntities(seat.view, hand.of("p1"))).toHaveLength(2);
+  expect([playing, actors, state.inputs]).toEqual([false, ["p2"], 1]);
+  expect(seat.log.map((e) => e.type)).toEqual(["moved", "effect", "flow"]);
 });
 
-test("useGameEffect doesn't hear an effect whispered to someone else", async () => {
+test("passing another player shows that seat, and listens as it", async () => {
+  const { screen } = open();
   const effects: unknown[] = [];
-  const { result } = renderHook(() => {
-    const g = useGame(drawGame, {
-      players: ["p1", "p2"],
-      seed: "s",
-      viewer: "p2",
-    });
-    useGameEffect(g, drew, (d) => void effects.push(d));
-    return g;
-  });
+  const { result, rerender } = renderHook(
+    ({ player }) => {
+      const seat = useSeat(screen, player);
+      useGameEffect(seat, drew, (d) => void effects.push(d.by));
+      return seat;
+    },
+    { initialProps: { player: "p2" } },
+  );
   await act(async () => {
-    result.current.submit(drawGame.action("draw").by("p1"));
-    await Promise.resolve();
+    await result.current.submit(drawGame.action("draw").by("p1"));
   });
+  // Whispered to p1, so p2 doesn't hear it
   expect(effects).toEqual([]);
+  expect(result.current.legal).toHaveLength(2);
+  rerender({ player: "p1" });
+  expect(result.current.view.player).toBe("p1");
+  expect(result.current.legal).toEqual([]);
+  rerender({ player: "p2" });
+  await act(async () => {
+    await result.current.submit(drawGame.action("draw").by("p2"));
+  });
+  expect(effects).toEqual(["p2"]);
 });
 
-test("useGame renders on the server", () => {
+test("useSeat renders on the server", () => {
+  const { screen } = open();
   function Count() {
-    const { view } = useGame(drawGame, { players: ["p1", "p2"], seed: "s" });
+    const { view } = useSeat(screen, "p1");
     return createElement(
       "span",
       null,

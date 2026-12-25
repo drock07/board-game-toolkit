@@ -38,7 +38,7 @@ transaction that caused it ends, in three phases:
 3. **After**: abilities `on: attack` run.
 
 Each effect is also an `effect` event, logged when it's caused, so a UI can
-show it with `useGameEffect(g, attack, (data) => …)`. An effect is any custom
+show it with `useGameEffect(seat, attack, (data) => …)`. An effect is any custom
 event: one with no `resolve` and no abilities is just a typed, whisperable
 notification.
 

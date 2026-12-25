@@ -52,7 +52,7 @@ const FEATURES: Feature[] = [
   },
   {
     title: "Bots",
-    body: "A bot picks from its legal inputs, seeing only its own view. The host paces it, and the engine checks its moves like anyone else's.",
+    body: "A bot picks from its legal inputs, seeing only its own view. The table paces it, and the engine checks its moves like anyone else's.",
     link: "guides/bots/",
     linkText: "Writing a bot",
     Icon: CpuChipIcon,
@@ -66,7 +66,7 @@ const FEATURES: Feature[] = [
   },
   {
     title: "Event playback",
-    body: "Every change is an event. The React host plays them back one at a time and waits for your animations.",
+    body: "Every change is an event. A screen plays them back one at a time and waits for your animations.",
     link: "guides/animating-events/",
     linkText: "Animating events",
     Icon: FilmIcon,

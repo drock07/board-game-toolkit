@@ -4,7 +4,7 @@ import type {
   View,
   ViewEvent,
 } from "@drock07/board-game-toolkit-engine";
-import type { UseGameResult } from "@drock07/board-game-toolkit-react";
+import type { Player } from "@drock07/board-game-toolkit-engine/table";
 import type { GraphGame } from "@drock07/board-game-toolkit-react/devtools";
 import { WrenchScrewdriverIcon } from "@heroicons/react/20/solid";
 import clsx from "clsx";
@@ -12,26 +12,29 @@ import { createContext, use, useState, type ReactNode } from "react";
 import { sourceUrl, type CatalogEntry } from "../catalog";
 import { DevtoolsPanel } from "./DevtoolsPanel";
 import { Inspector } from "./Inspector";
+import type { ExampleGame } from "./useExample";
 
 export const EntryContext = createContext<CatalogEntry | null>(null);
 
-/** What the site reads from any game's `useGame`, whatever its types. */
-export interface FrameHost {
+/** What the site reads from any game's `useExample`, whatever its types. */
+export interface FrameGame {
   view: View<unknown>;
   state: State<unknown>;
   legal: readonly { action: string }[];
   playing: boolean;
   viewer: PlayerId;
-  seed: string;
   log: readonly ViewEvent<unknown>[];
-  seats: { id: PlayerId; bot: boolean }[];
   setViewer: (viewer: PlayerId) => void;
-  restart: (seed?: string) => void;
-  host: { game: GraphGame };
+  table: {
+    game: GraphGame;
+    seed: string;
+    players: readonly Player[];
+    restart(seed?: string): void;
+  };
 }
 
 /** What the status pill says the game waits on, and whether it's the viewer. */
-function status(g: FrameHost): { label: string; mine: boolean } {
+function status(g: FrameGame): { label: string; mine: boolean } {
   if (g.playing) return { label: "playing back", mine: false };
   if (g.view.status === "finished") return { label: "finished", mine: false };
   const mine = g.legal.length
@@ -47,7 +50,7 @@ function status(g: FrameHost): { label: string; mine: boolean } {
   return { label: "running", mine: false };
 }
 
-export function StatusPill({ g }: { g: FrameHost }) {
+export function StatusPill({ g }: { g: FrameGame }) {
   const { label, mine } = status(g);
   return (
     <div
@@ -83,7 +86,7 @@ export function GameFrame<V, H>({
   stageClassName,
   children,
 }: {
-  g: UseGameResult<V, H>;
+  g: ExampleGame<V, H>;
   stats?: ReactNode;
   /** A panel between the stats and the stage, like Roll Five's score sheet. */
   above?: ReactNode;
@@ -97,7 +100,7 @@ export function GameFrame<V, H>({
 }) {
   const entry = use(EntryContext)!;
   // The frame reads only what every game has
-  const host: FrameHost = g;
+  const frame: FrameGame = g;
   const [devtools, setDevtools] = useState(false);
   return (
     <div className="flex h-full flex-col">
@@ -129,7 +132,7 @@ export function GameFrame<V, H>({
           </button>
           <button
             type="button"
-            onClick={() => host.restart()}
+            onClick={() => frame.table.restart()}
             className="h-9 rounded-md border border-line-strong bg-panel px-3.5 text-sm font-medium hover:bg-well"
           >
             Restart
@@ -151,7 +154,7 @@ export function GameFrame<V, H>({
         >
           <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-5 sm:px-7">
             <div className="flex flex-wrap gap-7">{stats}</div>
-            <StatusPill g={host} />
+            <StatusPill g={frame} />
           </div>
           {above && <div className="px-4 pb-4 sm:px-7">{above}</div>}
           <div
@@ -166,14 +169,14 @@ export function GameFrame<V, H>({
             {actions}
           </div>
         </section>
-        <Inspector g={host} entry={entry} names={names} panels={panels} />
+        <Inspector g={frame} entry={entry} names={names} panels={panels} />
       </div>
       {devtools && (
         <DevtoolsPanel
           onClose={() => setDevtools(false)}
           title={entry.title}
-          game={host.host.game}
-          state={host.state}
+          game={frame.table.game}
+          state={frame.state}
         />
       )}
     </div>

@@ -1,4 +1,4 @@
-import { useGame } from "@drock07/board-game-toolkit-react";
+import { GameTable } from "@drock07/board-game-toolkit-engine/table";
 import { FlowGraph } from "@drock07/board-game-toolkit-react/devtools";
 import {
   crazyEights,
@@ -6,17 +6,22 @@ import {
 } from "board-game-toolkit-examples/games/crazy-eights";
 import { useCrazyEightsTable } from "board-game-toolkit-examples/games/crazy-eights/Table";
 import { StatusPill } from "board-game-toolkit-examples/site/GameFrame";
-import { StrictMode, type ReactNode } from "react";
+import { useExample } from "board-game-toolkit-examples/site/useExample";
+import { StrictMode, useState, type ReactNode } from "react";
 
 function Demo({ spec }: { spec: ReactNode }) {
-  const g = useGame(crazyEights, {
-    players: [
-      "p1",
-      { id: "p2", controller: simpleBot },
-      { id: "p3", controller: simpleBot },
-    ],
-  });
-  const { stats, table, actions } = useCrazyEightsTable(g);
+  const [table] = useState(
+    () =>
+      new GameTable(crazyEights, {
+        players: [
+          "p1",
+          { id: "p2", controller: simpleBot },
+          { id: "p3", controller: simpleBot },
+        ],
+      }),
+  );
+  const g = useExample(table);
+  const { stats, table: board, actions } = useCrazyEightsTable(g);
   return (
     <div className="flex flex-col overflow-hidden rounded-xl border border-line bg-panel shadow-[0_8px_32px_rgba(24,24,27,.06)]">
       <div className="grid lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
@@ -27,7 +32,7 @@ function Demo({ spec }: { spec: ReactNode }) {
               <StatusPill g={g} />
               <button
                 type="button"
-                onClick={() => g.restart()}
+                onClick={() => table.restart()}
                 className="h-8 rounded-md border border-line-strong bg-panel px-3 text-sm font-medium text-ink hover:bg-well"
               >
                 Restart
@@ -35,7 +40,7 @@ function Demo({ spec }: { spec: ReactNode }) {
             </div>
           </div>
           <div className="relative mx-5 flex min-h-[440px] flex-1 flex-col items-center justify-between gap-5 overflow-hidden rounded-lg border border-line bg-stage p-5">
-            {table}
+            {board}
           </div>
           <div className="flex min-h-20 flex-wrap items-center justify-center gap-2.5 px-5 py-4">
             {actions}

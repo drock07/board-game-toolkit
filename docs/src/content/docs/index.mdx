@@ -4,7 +4,7 @@ description: A TypeScript toolkit for board games. Write the rules and flow as t
 template: splash
 hero:
   title: Your game's flow is a tree you can see.
-  tagline: Build rounds, turns and choices from typed nodes. A pure, deterministic engine runs them, and a React host plays the game with bots, hidden information and animation.
+  tagline: Build rounds, turns and choices from typed nodes. A pure, deterministic engine runs them, and React hooks put them on screen, with bots, hidden information and animation.
   actions:
     - text: Get started
       link: /board-game-toolkit/start/quickstart/
@@ -60,8 +60,8 @@ import Step from "../../components/Step.astro";
     </Step>
     <Step n={3} title="Play it">
       <Fragment slot="text">
-        `useGame` hosts the game: the viewer's view, their legal inputs, bots
-        for the other seats, and event playback.
+        A table runs the game and its bots. `useSeat` gives a component one
+        player's view and legal inputs, and plays the events back.
       </Fragment>
       <Source file="snippets/Board.tsx" region="board" />
     </Step>

@@ -54,7 +54,7 @@ export interface Action<V, N extends string, A> {
    * Narrows an input to this action, so its args are typed.
    *
    * @example
-   * g.legal.filter(placeMark.is).find((i) => i.args.index === 4);
+   * seat.legal.filter(placeMark.is).find((i) => i.args.index === 4);
    */
   readonly is: (input: { action: string }) => input is Input<N, A>;
   readonly impl: ActionImpl<V>;
