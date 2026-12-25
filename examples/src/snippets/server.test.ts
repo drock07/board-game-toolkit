@@ -67,6 +67,15 @@ test("an input for someone else's seat is refused", () => {
   expect(clients.bob.rejected[1]).toBe("It is ann's turn, not bob's");
 });
 
+test("a made-up card id is rejected, not thrown", () => {
+  const clients = { ann: new Client() };
+  const room = new Room(highCard, players, "s1", connect(clients));
+  room.join("ann");
+  room.receive("ann", playCard.by("ann", { id: "card#999" }));
+  expect(clients.ann.rejected).toEqual(["That move isn't available"]);
+  expect(room.inputs).toEqual([]);
+});
+
 test("a bot seat answers on the server; the log rebuilds the room", () => {
   const clients = { ann: new Client() };
   const room = new Room(highCard, players, "s2", connect(clients), {

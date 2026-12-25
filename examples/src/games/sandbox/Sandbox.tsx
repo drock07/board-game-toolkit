@@ -3,8 +3,9 @@ import { AnimatePresence, motion } from "motion/react";
 import { sandbox } from ".";
 import { GameFrame } from "../../site/GameFrame";
 import { CardBack, PlayingCard } from "../../ui/cards";
-import { findInput, zoneCards } from "../../ui/inputs";
 import { Button, Stat, wait } from "../../ui/kit";
+import { zoneCards } from "../../ui/zoneCards";
+import * as game from "./game";
 import { deck as deckZone, discardPile, hand as handZone } from "./game";
 
 export default function Sandbox() {
@@ -17,8 +18,8 @@ export default function Sandbox() {
   const deck = zoneCards(g.view, deckZone);
   const hand = zoneCards(g.view, handZone);
   const discard = zoneCards(g.view, discardPile);
-  const draw = findInput(g.legal, "draw");
-  const shuffleBack = findInput(g.legal, "shuffleBack");
+  const draw = g.legal.find(game.draw.is);
+  const shuffleBack = g.legal.find(game.shuffleBack.is);
   const top = discard[0]?.entity;
 
   return (
@@ -106,11 +107,9 @@ export default function Sandbox() {
                   exit={{ opacity: 0, y: -30 }}
                   whileHover={{ y: -6 }}
                   onClick={() => {
-                    const input = findInput(
-                      g.legal,
-                      "discard",
-                      (a) => a.card === c.entity?.id,
-                    );
+                    const input = g.legal
+                      .filter(game.discard.is)
+                      .find((i) => i.args.card === c.entity?.id);
                     if (input) g.submit(input);
                   }}
                   aria-label={`Discard ${c.entity.props.rank} of ${c.entity.props.suit}`}

@@ -5,8 +5,11 @@ import {
   defaultNodes,
   define,
   entity,
+  viewEntities,
+  viewZones,
   zone,
   type PlayerId,
+  type View,
 } from "@drock07/board-game-toolkit-engine";
 
 export const COLORS = ["blue", "red", "black"] as const;
@@ -43,7 +46,7 @@ export const take = action("take", {
       .filter((i) => s.count(factory.at(i)) > 0)
       .flatMap((i) => LINES.map((l) => ({ factory: i, line: l }))),
   validate: (s, { factory: i, line: l }) =>
-    i >= 0 && i < s.zones(factory).length && s.count(factory.at(i)) > 0
+    s.count(factory.at(i)) > 0
       ? LINES.includes(l)
         ? true
         : "No such line"
@@ -78,3 +81,13 @@ export const market = rules({
     step((tx) => tx.end(tx.vars.taken)),
   ),
 });
+
+// #region view
+/** Each factory's colors, as a page would draw them. */
+export const factoryColors = (view: View<Vars>) =>
+  viewZones(view, factory).map((f) =>
+    viewEntities(view, f)
+      .filter(tile.is)
+      .map((t) => t.props.color),
+  );
+// #endregion view

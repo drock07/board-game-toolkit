@@ -31,20 +31,20 @@ export type ServerMessage<V, I> =
 export type ServerBot<I> = (legal: readonly I[]) => I;
 
 // #region room
-export class Room<V, H> {
+export class Room<V, Actions> {
   private state: State<V>;
   /** The game's log: replaying it from the seed rebuilds the state. */
-  readonly inputs: InputOf<H>[] = [];
+  readonly inputs: InputOf<Actions>[] = [];
 
   constructor(
-    private readonly game: Game<V, H>,
+    private readonly game: Game<V, Actions>,
     readonly players: PlayerId[],
     readonly seed: string,
     private readonly send: (
       to: PlayerId,
-      message: ServerMessage<V, InputOf<H>>,
+      message: ServerMessage<V, InputOf<Actions>>,
     ) => void,
-    private readonly bots: Record<PlayerId, ServerBot<InputOf<H>>> = {},
+    private readonly bots: Record<PlayerId, ServerBot<InputOf<Actions>>> = {},
   ) {
     this.state = init(game, { players, seed });
   }
@@ -59,7 +59,7 @@ export class Room<V, H> {
   }
 
   /** A client sent an input. `sender` comes from the connection, never the message. */
-  receive(sender: PlayerId, input: InputOf<H>): void {
+  receive(sender: PlayerId, input: InputOf<Actions>): void {
     if (input.player !== sender)
       return this.send(sender, { type: "rejected", reason: "Not your seat" });
     const reason = this.play(input);
@@ -68,7 +68,7 @@ export class Room<V, H> {
   }
 
   /** Applies an input and sends every player their share of what happened. */
-  private play(input: InputOf<H>): string | undefined {
+  private play(input: InputOf<Actions>): string | undefined {
     const out = apply(this.game, this.state, input);
     if (!out.ok) return out.reason;
     this.state = out.state;
@@ -95,11 +95,11 @@ export class Room<V, H> {
   }
 
   /** Rebuilds a room from its stored log, e.g. after the server restarts. */
-  static restore<V, H>(
-    game: Game<V, H>,
-    log: { players: PlayerId[]; seed: string; inputs: InputOf<H>[] },
-    send: (to: PlayerId, message: ServerMessage<V, InputOf<H>>) => void,
-  ): Room<V, H> {
+  static restore<V, Actions>(
+    game: Game<V, Actions>,
+    log: { players: PlayerId[]; seed: string; inputs: InputOf<Actions>[] },
+    send: (to: PlayerId, message: ServerMessage<V, InputOf<Actions>>) => void,
+  ): Room<V, Actions> {
     const room = new Room(game, log.players, log.seed, send);
     room.state = replayInputs(game, log, log.inputs);
     room.inputs.push(...log.inputs);

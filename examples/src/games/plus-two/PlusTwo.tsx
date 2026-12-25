@@ -6,8 +6,9 @@ import { useState } from "react";
 import { plusTwo } from ".";
 import { GameFrame } from "../../site/GameFrame";
 import { BackRow, CardBack, ColorCard, Fan } from "../../ui/cards";
-import { findInput, zoneCards } from "../../ui/inputs";
 import { Button, Overlay, Stat, wait } from "../../ui/kit";
+import { zoneCards } from "../../ui/zoneCards";
+import * as game from "./game";
 import {
   deck,
   discard,
@@ -54,13 +55,13 @@ export default function PlusTwo() {
   const inWindow = mine.has(WINDOW_LABEL);
   // A selected card is played or stacked, whichever is open
   const inputFor = (id: string) =>
-    findInput(g.legal, "playCard", (a) => a.card === id) ??
-    findInput(g.legal, "stackPlusTwo", (a) => a.card === id);
+    g.legal.filter(game.playCard.is).find((i) => i.args.card === id) ??
+    g.legal.filter(game.stackPlusTwo.is).find((i) => i.args.card === id);
   const chosen = selected && inputFor(selected) ? selected : null;
-  const draw = findInput(g.legal, "drawCard");
-  const pass = findInput(g.legal, "pass");
-  const accept = findInput(g.legal, "accept");
-  const again = findInput(g.legal, "again");
+  const draw = g.legal.find(game.drawCard.is);
+  const pass = g.legal.find(game.pass.is);
+  const accept = g.legal.find(game.accept.is);
+  const again = g.legal.find(game.again.is);
   const penalty = vars.penalty ?? 0;
 
   const play = () => {

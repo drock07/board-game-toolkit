@@ -7,7 +7,6 @@ import clsx from "clsx";
 import { motion } from "motion/react";
 import { dungeonCrawl } from ".";
 import { GameFrame } from "../../site/GameFrame";
-import { findInput } from "../../ui/inputs";
 import {
   Banner,
   Button,
@@ -18,6 +17,7 @@ import {
   Stat,
   wait,
 } from "../../ui/kit";
+import * as game from "./game";
 import { SIZE, type Room, type Vars } from "./game";
 
 type ActionInput = GameInput<typeof dungeonCrawl>;
@@ -131,7 +131,8 @@ export default function DungeonCrawl() {
   const { player, combat, trap } = vars;
   const room = vars.grid[player.row]?.[player.col];
   const visited = vars.grid.flat().filter((r) => r.visited).length;
-  const act = (name: ActionInput["action"]) => findInput(g.legal, name);
+  const act = (name: ActionInput["action"]) =>
+    g.legal.find((i) => i.action === name);
   const go = act("continue");
   const again = act("again");
   const submit = (input: ActionInput | undefined) => input && g.submit(input);
@@ -272,11 +273,9 @@ export default function DungeonCrawl() {
               <div className="text-xs text-subtle">None</div>
             )}
             {[...potions].map(([name, p]) => {
-              const use = findInput(
-                g.legal,
-                "useItem",
-                (a) => a.index === p.index,
-              );
+              const use = g.legal
+                .filter(game.useItem.is)
+                .find((i) => i.args.index === p.index);
               return (
                 <div
                   key={name}
@@ -326,7 +325,9 @@ export default function DungeonCrawl() {
       <Grid
         vars={vars}
         moveTo={(row, col) =>
-          findInput(g.legal, "move", (a) => a.row === row && a.col === col)
+          g.legal
+            .filter(game.move.is)
+            .find((i) => i.args.row === row && i.args.col === col)
         }
         onMove={(input) => g.submit(input)}
       />

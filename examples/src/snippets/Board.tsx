@@ -2,7 +2,7 @@
 // site frame. Everything on screen comes from `useGame`.
 import { randomBot } from "@drock07/board-game-toolkit-engine";
 import { useGame } from "@drock07/board-game-toolkit-react";
-import { again, ticTacToe } from "../games/tic-tac-toe";
+import { again, placeMark, ticTacToe } from "../games/tic-tac-toe";
 
 // #region board
 export function Board({ seed }: { seed?: string }) {
@@ -11,10 +11,12 @@ export function Board({ seed }: { seed?: string }) {
     ...(seed !== undefined && { seed }),
   });
   const { marks, winner, tie } = g.view.vars;
+  // #region legal
   // The legal input that places a mark in a cell, if there is one
   const placeAt = (index: number) =>
-    g.legal.find((i) => i.action === "placeMark" && i.args.index === index);
+    g.legal.filter(placeMark.is).find((i) => i.args.index === index);
   const replay = g.legal.find(again.is);
+  // #endregion legal
 
   return (
     <div>

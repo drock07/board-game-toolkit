@@ -10,8 +10,9 @@ import { useState } from "react";
 import { enemyAttack, towerBattler } from ".";
 import { GameFrame } from "../../site/GameFrame";
 import { Fan } from "../../ui/cards";
-import { findInput, zoneCards } from "../../ui/inputs";
 import { Banner, Button, Meter, Overlay, Stat, wait } from "../../ui/kit";
+import { zoneCards } from "../../ui/zoneCards";
+import * as game from "./game";
 import {
   discard,
   drawPile,
@@ -84,11 +85,11 @@ export default function TowerBattler() {
   const { player, enemy } = vars;
   const hand = zoneCards(g.view, handZone);
   const playInput = (id: string) =>
-    findInput(g.legal, "playCard", (a) => a.card === id);
+    g.legal.filter(game.playCard.is).find((i) => i.args.card === id);
   const chosen = selected && playInput(selected) ? selected : null;
   const chosenCard = hand.find((c) => c.entity?.id === chosen)?.entity?.props;
-  const endTurn = findInput(g.legal, "endTurn");
-  const again = findInput(g.legal, "again");
+  const endTurn = g.legal.find(game.endTurn.is);
+  const again = g.legal.find(game.again.is);
 
   return (
     <GameFrame

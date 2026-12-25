@@ -6,8 +6,8 @@ import type { ReactNode } from "react";
 import { rollFive } from ".";
 import { GameFrame } from "../../site/GameFrame";
 import { Die } from "../../ui/Die";
-import { findInput } from "../../ui/inputs";
 import { Button, Overlay, Stat, wait } from "../../ui/kit";
+import * as game from "./game";
 import {
   CATEGORIES,
   MAX_ROLLS,
@@ -181,8 +181,8 @@ export default function RollFive() {
   // #endregion shown
   // #endregion playback
   const round = CATEGORIES.filter((c) => vars.scores[c] !== null).length;
-  const roll = findInput(g.legal, "roll");
-  const again = findInput(g.legal, "again");
+  const roll = g.legal.find(game.roll.is);
+  const again = g.legal.find(game.again.is);
   const grand = scoreSummary(vars).grandTotal;
 
   return (
@@ -202,10 +202,12 @@ export default function RollFive() {
           vars={vars}
           dice={dice}
           scoreable={(c) =>
-            !!findInput(g.legal, "score", (a) => a.category === c)
+            g.legal.filter(game.score.is).some((i) => i.args.category === c)
           }
           onScore={(c) => {
-            const input = findInput(g.legal, "score", (a) => a.category === c);
+            const input = g.legal
+              .filter(game.score.is)
+              .find((i) => i.args.category === c);
             if (input) g.submit(input);
           }}
         />
@@ -236,7 +238,9 @@ export default function RollFive() {
           // Holding after the last roll changes nothing, so it isn't offered
           const toggle =
             rolls < MAX_ROLLS
-              ? findInput(g.legal, "toggleHold", (a) => a.index === i)
+              ? g.legal
+                  .filter(game.toggleHold.is)
+                  .find((input) => input.args.index === i)
               : undefined;
           const isHeld = !!held[i];
           return (
