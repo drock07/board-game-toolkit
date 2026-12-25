@@ -447,3 +447,30 @@ test("a round inside one player's own flow doesn't hold the others", () => {
   expect(table.state.status).toBe("finished");
   expect(a.last("holding")).toBeDefined();
 });
+
+test("each wait gets the whole syncTimeout, for the reveal and for a screen that joins", () => {
+  vi.useFakeTimers();
+  const table = new GameTable(syncGame, {
+    players: ["a", "b"],
+    syncTimeout: 1000,
+  });
+  const a = join(table, { player: "a" }, slow);
+  const b = join(table, { player: "b" }, slow);
+  [a, b].forEach(caughtUp);
+  table.submit(go.by("a"));
+  caughtUp(a);
+  vi.advanceTimersByTime(700);
+  caughtUp(b); // in time, so the next part goes out
+  caughtUp(a);
+  expect(a.last("holding").for).toEqual(["b"]);
+  vi.advanceTimersByTime(700);
+  expect(table.submit(quiet.by("b"))).toBe("Waiting for b");
+
+  // A second screen has its own limit
+  const again = join(table, { player: "a" }, slow);
+  vi.advanceTimersByTime(400); // b is late now
+  expect(table.submit(quiet.by("b"))).toBe("Waiting for a");
+  caughtUp(again);
+  caughtUp(a);
+  vi.useRealTimers();
+});

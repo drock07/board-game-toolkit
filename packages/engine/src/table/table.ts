@@ -111,6 +111,8 @@ interface Connection<V, I> {
   waitFor: boolean | undefined;
   /** It took too long, so nothing waits for it until it catches up. */
   late: boolean;
+  /** Runs while something waits for it, and makes it late. */
+  timer?: ReturnType<typeof setTimeout> | undefined;
 }
 
 /** A stretch of a move's events, sent to screens together. */
@@ -164,7 +166,6 @@ export class GameTable<V, Actions> {
   private hold:
     | { parts: Part<V>[]; before: State<V>; sent: GameEvent<V>[]; told: string }
     | undefined;
-  private lateTimer: ReturnType<typeof setTimeout> | undefined;
 
   /** Messages waiting to go out, so a move made while sending can't overtake them. */
   private outbox: (() => void)[] = [];
@@ -359,13 +360,14 @@ export class GameTable<V, Actions> {
   /** Stops the bots and drops every connection. */
   close(): void {
     clearTimeout(this.botTimer);
-    clearTimeout(this.lateTimer);
+    for (const c of this.connections) this.stopTimer(c);
     this.connections.clear();
     this.listeners.clear();
   }
 
   private disconnect(connection: Connection<V, InputOf<Actions>>) {
     if (!this.connections.delete(connection)) return;
+    this.stopTimer(connection);
     if (this._state) return this.advance();
     // Before the start, leaving gives the seat up, unless another screen has it
     const holds = (c: typeof connection, id: PlayerId) =>
@@ -387,7 +389,11 @@ export class GameTable<V, Actions> {
     if (!isRecord(message)) return;
     if (message.type === "played" && Number.isInteger(message.part)) {
       c.played = Math.max(c.played, Math.min(message.part as number, c.sent));
-      if (c.played >= c.sent) c.late = false;
+      if (c.played >= c.sent) {
+        c.late = false;
+        // The next wait gets the whole limit again
+        this.stopTimer(c);
+      }
       this.advance();
     }
     if (message.type === "submit" && typeof message.id === "number") {
@@ -501,6 +507,7 @@ export class GameTable<V, Actions> {
       c.sent = this.part;
       c.played = -1;
       c.late = false;
+      this.stopTimer(c);
       this.post(c, {
         type: "start",
         part: this.part,
@@ -591,8 +598,6 @@ export class GameTable<V, Actions> {
 
   private begin(state: State<V>) {
     clearTimeout(this.botTimer);
-    clearTimeout(this.lateTimer);
-    this.lateTimer = undefined;
     this.hold = undefined;
     this.botAsked = undefined;
     this.botRandom = seededRandom(`bots:${this._seed}`);
@@ -667,21 +672,24 @@ export class GameTable<V, Actions> {
     this.watchForLate();
   }
 
-  /** Stops waiting for screens that take longer than `syncTimeout`. */
+  /** Stops waiting for a screen that takes longer than `syncTimeout`, each on its own timer. */
   private watchForLate() {
-    const waiting =
-      this.syncTimeout !== undefined &&
-      this.behind().length > 0 &&
-      (this.hold !== undefined || this.nextBotTurn() !== undefined);
-    if (!waiting) {
-      clearTimeout(this.lateTimer);
-      this.lateTimer = undefined;
-    } else
-      this.lateTimer ??= setTimeout(() => {
-        this.lateTimer = undefined;
-        for (const c of this.behind()) c.late = true;
-        this.advance();
-      }, this.syncTimeout);
+    if (this.syncTimeout === undefined) return;
+    const waiting = this.hold !== undefined || this.nextBotTurn() !== undefined;
+    const behind = waiting ? this.behind() : [];
+    for (const c of this.connections)
+      if (!behind.includes(c)) this.stopTimer(c);
+      else
+        c.timer ??= setTimeout(() => {
+          c.timer = undefined;
+          c.late = true;
+          this.advance();
+        }, this.syncTimeout);
+  }
+
+  private stopTimer(c: Connection<V, InputOf<Actions>>) {
+    clearTimeout(c.timer);
+    c.timer = undefined;
   }
 
   /** With no screens at all, the bots rest. */
