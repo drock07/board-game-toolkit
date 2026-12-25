@@ -17,7 +17,7 @@ import {
   type ViewEvent,
 } from "@drock07/board-game-toolkit-engine";
 
-/** Whose view to show: a seat, or anyone else (`"spectator"`), who sees only what's public. */
+/** Who is looking at this screen: a seat, or anyone else (`"spectator"`), who sees only what's public. */
 export type Viewer = PlayerId;
 
 /**
@@ -38,12 +38,15 @@ export interface PlayerSeat<V, I> {
   controller?: Controller<V, I>;
 }
 
-export interface GameHostOptions<V, H> {
+export interface GameHostOptions<V, Actions> {
   /** Seats in order. A bare id is a human seat. */
-  players: readonly (PlayerId | PlayerSeat<V, InputOf<H>>)[];
+  players: readonly (PlayerId | PlayerSeat<V, InputOf<Actions>>)[];
   /** Defaults to a random seed. */
   seed?: string;
-  /** Whose view to show. Defaults to the first human seat, else `"spectator"`. */
+  /**
+   * Whose view to show. Defaults to the first human seat, else `"spectator"`.
+   * It doesn't follow the turn; for hot seat, move it with `setViewer`.
+   */
   viewer?: Viewer;
   /** Milliseconds a bot waits before answering, for pacing. Defaults to 500. */
   botDelay?: number;
@@ -60,7 +63,11 @@ export type EventHandler<V> = (
   view: View<V>,
 ) => void | Promise<void>;
 
-export interface GameSnapshot<V, H> {
+/**
+ * What a host shows now. `V` is the game's vars, and `Actions` the union of
+ * its action handles.
+ */
+export interface GameSnapshot<V, Actions> {
   /**
    * The displayed view. Lags the committed state while events play back,
    * one event at a time (`shown` included); meanwhile its `waiting` is
@@ -76,8 +83,17 @@ export interface GameSnapshot<V, H> {
   seed: string;
   /** Who may act now. Empty while events play back. */
   actors: PlayerId[];
-  /** The viewer's legal inputs, if the viewer is a human seat. Empty while events play back. */
-  legal: InputOf<H>[];
+  /**
+   * The viewer's legal inputs, if the viewer is a human seat: one per move,
+   * ready to `submit`. Empty while events play back, and when it's someone
+   * else's turn. Narrow them with an action's `is`.
+   *
+   * @example
+   * // [{ player: "p1", action: "placeMark", args: { index: 0 } },
+   * //  { player: "p1", action: "placeMark", args: { index: 4 } }]
+   * g.legal.filter(placeMark.is).find((i) => i.args.index === 4);
+   */
+  legal: InputOf<Actions>[];
   /** True while events are playing back. */
   playing: boolean;
   /** The viewer's events so far, oldest first, up to `logLimit`. */
@@ -93,10 +109,10 @@ const randomSeed = () => Math.random().toString(36).slice(2, 10);
  * one at a time onto their view (awaiting any handlers), and lets bots
  * answer when their seats may act. Framework-free; `useGame` wraps it.
  */
-export class GameHost<V, H> {
-  readonly game: Game<V, H>;
-  private readonly opts: GameHostOptions<V, H>;
-  private readonly bots = new Map<PlayerId, Bot<V, InputOf<H>>>();
+export class GameHost<V, Actions> {
+  readonly game: Game<V, Actions>;
+  private readonly opts: GameHostOptions<V, Actions>;
+  private readonly bots = new Map<PlayerId, Bot<V, InputOf<Actions>>>();
   private readonly players: PlayerId[];
 
   private seed!: string;
@@ -110,7 +126,7 @@ export class GameHost<V, H> {
 
   private readonly handlers = new Map<EventType | "*", Set<EventHandler<V>>>();
   private readonly listeners = new Set<() => void>();
-  private snapshot!: GameSnapshot<V, H>;
+  private snapshot!: GameSnapshot<V, Actions>;
 
   /** Bumped by restart and stop, so stale playback and bot work stops. */
   private generation = 0;
@@ -118,7 +134,7 @@ export class GameHost<V, H> {
   private pumping = false;
   private botTimer: ReturnType<typeof setTimeout> | undefined;
 
-  constructor(game: Game<V, H>, opts: GameHostOptions<V, H>) {
+  constructor(game: Game<V, Actions>, opts: GameHostOptions<V, Actions>) {
     this.game = game;
     this.opts = opts;
     this.players = opts.players.map((p) => (typeof p === "string" ? p : p.id));
@@ -139,7 +155,7 @@ export class GameHost<V, H> {
     return () => this.listeners.delete(listener);
   };
 
-  getSnapshot = (): GameSnapshot<V, H> => this.snapshot;
+  getSnapshot = (): GameSnapshot<V, Actions> => this.snapshot;
 
   /** Starts playback and bots. Safe to call again after `stop`. */
   start(): void {
@@ -161,7 +177,7 @@ export class GameHost<V, H> {
   // Commands
 
   /** Applies an input to the committed state. Returns why it was rejected, if it was. */
-  submit = (input: InputOf<H>): string | undefined => {
+  submit = (input: InputOf<Actions>): string | undefined => {
     const out = apply(this.game, this.committed, input);
     if (!out.ok) return out.reason;
     this.committed = out.state;
@@ -179,7 +195,7 @@ export class GameHost<V, H> {
     if (wasRunning) this.start();
   };
 
-  /** Shows another seat's view, or a spectator's. Skips any playback in progress. */
+  /** Shows another seat's view, or a spectator's. Skips any playback in progress, and clears `log`. */
   setViewer = (viewer: Viewer): void => {
     if (viewer === this.viewer) return;
     this.viewer = viewer;
@@ -275,7 +291,7 @@ export class GameHost<V, H> {
         const turn = this.nextBotTurn();
         if (!turn) return;
         const { player, bot, legal } = turn;
-        let input: InputOf<H>;
+        let input: InputOf<Actions>;
         try {
           input = await bot(legal, {
             view: view(this.game, at, player),

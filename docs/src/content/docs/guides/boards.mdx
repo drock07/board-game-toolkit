@@ -2,7 +2,7 @@
 title: Boards and zone families
 description: Model boards, factories, rows and piles as zones, give a zone an instance per player or per index, and keep a simple board in vars.
 sidebar:
-  order: 2
+  order: 3
 ---
 
 import Demo from "../../../components/Demo.astro";
@@ -49,6 +49,10 @@ lines in order. An action's args can name an instance by index, and the
 handle turns it back into a zone:
 
 <Source file="snippets/boards.ts" region="take" />
+
+A UI does the same from a view, with `viewZones(view, family, player?)`:
+
+<Source file="snippets/boards.ts" region="view" />
 
 ## Piles: top visibility and the bottom
 

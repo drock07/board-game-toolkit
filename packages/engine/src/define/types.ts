@@ -24,9 +24,20 @@ export type { Reader, Scoped, Tx };
 
 // --- Actions ----------------------------------------------------------------
 
+/**
+ * One move: what a client sends, a replay stores and a bot picks. Build one
+ * with an action's `by`. `N` is the action's name and `A` its args.
+ *
+ * @example
+ * placeMark.by("p1", { index: 4 });
+ * // { player: "p1", action: "placeMark", args: { index: 4 } }
+ */
 export interface Input<N extends string, A> {
+  /** Who makes the move. */
   player: PlayerId;
+  /** The action's name. */
   action: N;
+  /** What `enumerate` lists one of. Undefined for an action without args. */
   args: A;
 }
 
@@ -39,7 +50,12 @@ export interface Action<V, N extends string, A> {
   readonly name: N;
   /** The input that plays this action, by `player`. */
   readonly by: By<N, A>;
-  /** Narrows an input to this action, so its args are typed. */
+  /**
+   * Narrows an input to this action, so its args are typed.
+   *
+   * @example
+   * g.legal.filter(placeMark.is).find((i) => i.args.index === 4);
+   */
   readonly is: (input: { action: string }) => input is Input<N, A>;
   readonly impl: ActionImpl<V>;
   readonly __vars?: V;
@@ -48,16 +64,58 @@ export interface Action<V, N extends string, A> {
 /** What `execute` may return: a result for the node that holds the prompt. */
 export type ActionResult = void | "end" | Exit;
 
-/** An action without arguments. */
+/** An action without args. `V` is your vars. */
 export interface PlainActionDef<V> {
+  /** Returns `true`, or the reason the player can't do this now. Without it, they always can. */
   validate?(s: Reader<V>, actor: PlayerId): true | string;
+  /** Changes the state through `tx`, once the input is known to be legal. */
   execute(tx: Tx<V>, actor: PlayerId): ActionResult;
 }
 
-/** An action with arguments, typed by what `enumerate` returns. */
+/**
+ * An action with args. `V` is your vars, and `A` the args: whatever shape
+ * `enumerate` returns an array of.
+ */
 export interface ActionDef<V, A> {
+  /**
+   * Lists the args the player could pass, one element per move. Bots, `fuzz`
+   * and `legalInputs` find moves here.
+   *
+   * Its return type is also the type of `args` in `validate`, `execute` and
+   * `by`. The shape is yours, but an input is sent and saved, so keep it to
+   * small JSON: indexes, ids and names, not entities.
+   *
+   * With a `validate`, the list may hold moves that are illegal now, which
+   * `legalInputs` filters out, and may leave out legal ones.
+   *
+   * @param s - The game as it is now, read-only.
+   * @param actor - The player who would act.
+   *
+   * @example
+   * enumerate: (s, actor) => s.entities(hand.of(actor)).map((c) => ({ id: c.id })),
+   */
   enumerate(s: Reader<V>, actor: PlayerId): A[];
+  /**
+   * Decides whether an input is legal: `true`, or a reason to show the player.
+   *
+   * Optional. Without it, args are legal when they equal one that
+   * `enumerate` lists. With it, it alone decides: `enumerate` is not
+   * checked too, so test everything about `args` that matters, including
+   * whose card it is. Args naming a zone or entity that doesn't exist are
+   * rejected when reading it throws.
+   *
+   * @param s - The game as it is now, read-only.
+   * @param args - What the player sent. Its type isn't checked at runtime.
+   * @param actor - The player acting.
+   */
   validate?(s: Reader<V>, args: A, actor: PlayerId): true | string;
+  /**
+   * Changes the state through `tx`, once the input is known to be legal.
+   *
+   * @param tx - The transaction: reads like `s`, and changes the game.
+   * @param args - The legal args.
+   * @param actor - The player acting.
+   */
   execute(tx: Tx<V>, args: A, actor: PlayerId): ActionResult;
 }
 
@@ -89,20 +147,20 @@ export interface Lowerer<V> {
  * An authored node: its kind module, the actions inside (phantom), and how
  * to lower it. `rules` collects every node's module into the game's kinds.
  */
-export interface Node<V, H> {
+export interface Node<V, Actions> {
   readonly module: Kind;
-  readonly __actions?: H;
+  readonly __actions?: Actions;
   lower(l: Lowerer<V>): SpecNode;
 }
 
 /** The action handles inside a node, from its phantom. */
-export type ActionsIn<N> = N extends { readonly __actions?: infer H }
-  ? Exclude<H, undefined>
+export type ActionsIn<N> = N extends { readonly __actions?: infer Actions }
+  ? Exclude<Actions, undefined>
   : never;
 
 /**
  * Makes an authored node. For kind authors. Returns `Node<V, never>`, which
- * fits any `Node<V, H>`; the builder's declared type supplies `H`.
+ * fits any `Node<V, Actions>`; the builder's declared type supplies `Actions`.
  */
 export const node = <V>(
   module: Kind<never>,
@@ -112,17 +170,35 @@ export const node = <V>(
   lower,
 });
 
-export interface Game<V, H> extends GameDef<V> {
+/**
+ * What `rules` returns: a game to run with `init` and `apply`. `V` is its
+ * vars, and `Actions` the union of its action handles, collected from its flow.
+ */
+export interface Game<V, Actions> extends GameDef<V> {
   /** The typed handle of one of the game's actions. */
-  readonly action: <N extends NameOf<H>>(name: N) => Extract<H, { name: N }>;
-  readonly __actions?: H;
+  readonly action: <N extends NameOf<Actions>>(
+    name: N,
+  ) => Extract<Actions, { name: N }>;
+  readonly __actions?: Actions;
 }
 
-type NameOf<H> = H extends { name: infer N extends string } ? N : never;
-export type InputOf<H> =
-  H extends Action<infer _V, infer N, infer A> ? Input<N, A> : never;
+type NameOf<Actions> = Actions extends { name: infer N extends string }
+  ? N
+  : never;
+/**
+ * Any input of a game with these actions: a union with one `Input` per
+ * action, told apart by `action`.
+ *
+ * @example
+ * // For Tic-Tac-Toe, whose actions are `placeMark` and `again`:
+ * | { player: string; action: "placeMark"; args: { index: number } }
+ * | { player: string; action: "again"; args: void }
+ */
+export type InputOf<Actions> =
+  Actions extends Action<infer _V, infer N, infer A> ? Input<N, A> : never;
+/** Any input of a game: `GameInput<typeof ticTacToe>`. See `InputOf`. */
 export type GameInput<G> =
-  G extends Game<infer _V, infer H> ? InputOf<H> : never;
+  G extends Game<infer _V, infer Actions> ? InputOf<Actions> : never;
 
 // --- Node definitions -------------------------------------------------------
 
@@ -222,20 +298,32 @@ export interface Core<V> {
   // its first pass, so a def with `enumerate` would otherwise match the plain
   // overload and have `execute`'s parameters fixed as (tx, actor).
   readonly action: {
+    /**
+     * Something a player can do, with args typed by what `enumerate` returns.
+     * If a def matches no overload, the error under "Overload 1" is the one
+     * that names the problem.
+     *
+     * @example
+     * const playCard = action("playCard", {
+     *   enumerate: (s, actor) => s.entities(hand.of(actor)).map((c) => ({ id: c.id })),
+     *   execute: (tx, { id }) => tx.move(id, table),
+     * });
+     */
     <N extends string, A>(name: N, def: ActionDef<V, A>): Action<V, N, A>;
+    /** Something a player can do, without args: `action("pass", { execute: () => {} })`. */
     <N extends string>(name: N, def: PlainActionDef<V>): Action<V, N, void>;
   };
   // The abilities are inferred as a tuple: one type parameter for their
   // actions would be fixed by the first ability and reject the rest
   readonly rules: <
-    H extends ActionLike<V>,
+    Actions extends ActionLike<V>,
     const As extends readonly Ability<V, unknown>[] = [],
   >(def: {
     players?: number | [number, number];
     setup(tx: Tx<V>): void;
-    flow: Node<V, H>;
+    flow: Node<V, Actions>;
     abilities?: As;
-  }) => Game<V, H | ActionsIn<As[number]>>;
+  }) => Game<V, Actions | ActionsIn<As[number]>>;
   /**
    * An effect, with how it resolves and who sees it:
    * `effect("damage", { resolve: (tx, d: Damage) => ... })`. A game gets
@@ -301,7 +389,7 @@ export type StepBuilder<V> = (
   run: (tx: Tx<V>) => void | Exit,
 ) => Node<V, never>;
 /** Players take turns at `body`, until `until` holds or `rounds` passes are done. */
-export type TurnsBuilder<V> = <H>(
+export type TurnsBuilder<V> = <Actions>(
   opts: {
     order?: "clockwise" | "counterclockwise";
     until?: (s: Reader<V>) => boolean;
@@ -311,13 +399,13 @@ export type TurnsBuilder<V> = <H>(
     /** Who may take a turn now; the others are skipped. Defaults to everyone. */
     among?: (s: Reader<V>) => readonly PlayerId[];
   },
-  body: Node<V, H>,
-) => Node<V, H>;
+  body: Node<V, Actions>,
+) => Node<V, Actions>;
 /** Repeats `body` until `until` holds (forever when absent), checked before each pass. */
-export type LoopBuilder<V> = <H>(
+export type LoopBuilder<V> = <Actions>(
   opts: { until?: (s: Reader<V>) => boolean },
-  body: Node<V, H>,
-) => Node<V, H>;
+  body: Node<V, Actions>,
+) => Node<V, Actions>;
 /** Options for a node that waits for input. */
 export interface WaitOptions {
   /** What players are told it's waiting for: "Roll the dice". In `view.waiting`. */
@@ -326,21 +414,25 @@ export interface WaitOptions {
 
 /** Waits for the current player to take one of the actions. Options may come first: `prompt({ label }, ...actions)`. */
 export type PromptBuilder<V> = {
-  <const H extends ActionLike<V>[]>(
+  <const Actions extends ActionLike<V>[]>(
     opts: WaitOptions,
-    ...actions: H
-  ): Node<V, H[number]>;
-  <const H extends ActionLike<V>[]>(...actions: H): Node<V, H[number]>;
+    ...actions: Actions
+  ): Node<V, Actions[number]>;
+  <const Actions extends ActionLike<V>[]>(
+    ...actions: Actions
+  ): Node<V, Actions[number]>;
 };
 /** Runs `body` once per player, all at once, each on its own fiber. */
-export type SimultaneousBuilder<V> = <H>(body: Node<V, H>) => Node<V, H>;
+export type SimultaneousBuilder<V> = <Actions>(
+  body: Node<V, Actions>,
+) => Node<V, Actions>;
 /** Waits for every player to take one of the actions, in any order, once each. Options may come first. */
 export type EveryoneBuilder<V> = PromptBuilder<V>;
 /** Waits for the first answer from any of `who` (every player when absent). */
-export type AnyoneBuilder<V> = <const H extends ActionLike<V>[]>(
+export type AnyoneBuilder<V> = <const Actions extends ActionLike<V>[]>(
   opts: WaitOptions & { who?: (s: Reader<V>) => PlayerId[] },
-  ...actions: H
-) => Node<V, H[number]>;
+  ...actions: Actions
+) => Node<V, Actions[number]>;
 /** Runs the first case whose condition holds, or `otherwise`. */
 export type BranchBuilder<V> = <
   const C extends { when: (s: Reader<V>) => boolean; then: Node<V, unknown> }[],
@@ -359,11 +451,11 @@ export type OutcomesBuilder<V> = <
     string,
     { when?: (s: Reader<V>) => boolean; then?: Node<V, unknown> }
   >,
-  H,
+  Actions,
 >(
   outcomes: O,
-  body: Node<V, H>,
-) => Node<V, H | ActionsIn<O[keyof O]["then"]>>;
+  body: Node<V, Actions>,
+) => Node<V, Actions | ActionsIn<O[keyof O]["then"]>>;
 
 /**
  * Holds a prompt open for the current player across several answers. It ends
@@ -371,16 +463,16 @@ export type OutcomesBuilder<V> = <
  * action may be taken this turn, and `first` lists the only actions allowed
  * as the first answer. Players see its counts as `turnNode.shown(view)`.
  */
-export type TurnBuilder<V> = <const H extends ActionLike<V>[]>(
+export type TurnBuilder<V> = <const Actions extends ActionLike<V>[]>(
   opts: WaitOptions & {
     until?: (s: Reader<V>) => boolean;
     /** How many times each action may be taken this turn. */
-    limits?: { [K in H[number]["name"]]?: number };
+    limits?: { [K in Actions[number]["name"]]?: number };
     /** The only actions allowed as the turn's first answer. */
-    first?: H[number]["name"][];
+    first?: Actions[number]["name"][];
   },
-  ...actions: H
-) => Node<V, H[number]>;
+  ...actions: Actions
+) => Node<V, Actions[number]>;
 
 export interface NodeBuilders<V> {
   seq: SeqBuilder<V>;

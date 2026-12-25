@@ -7,8 +7,9 @@ import clsx from "clsx";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { BackRow, CARD_COLORS, CardBack, ColorCard, Fan } from "../../ui/cards";
-import { findInput, zoneCards } from "../../ui/inputs";
 import { Button, OptionButton, Overlay, Stat, wait } from "../../ui/kit";
+import { zoneCards } from "../../ui/zoneCards";
+import * as game from "./game";
 import {
   COLORS,
   deck,
@@ -55,10 +56,10 @@ export function useCrazyEightsTable(
   const turnOf = g.view.waiting.find((w) => w.label !== "Play again")
     ?.actors[0];
   const playInput = (id: string) =>
-    findInput(g.legal, "playCard", (a) => a.card === id);
-  const draw = findInput(g.legal, "drawCard");
-  const pass = findInput(g.legal, "pass");
-  const again = findInput(g.legal, "again");
+    g.legal.filter(game.playCard.is).find((i) => i.args.card === id);
+  const draw = g.legal.find(game.drawCard.is);
+  const pass = g.legal.find(game.pass.is);
+  const again = g.legal.find(game.again.is);
   const over = g.view.waiting.some((w) => w.label === "Play again");
   const chosen = selected && playInput(selected) ? selected : null;
   const color = vars.activeColor;
@@ -70,7 +71,9 @@ export function useCrazyEightsTable(
         <span className="eyebrow">Choose the next color</span>
         <div className="flex gap-2">
           {COLORS.map((c) => {
-            const input = findInput(g.legal, "setColor", (a) => a.color === c);
+            const input = g.legal
+              .filter(game.setColor.is)
+              .find((i) => i.args.color === c);
             return (
               <OptionButton
                 key={c}

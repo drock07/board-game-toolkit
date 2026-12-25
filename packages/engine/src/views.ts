@@ -3,6 +3,7 @@ import { flowOf } from "./play.js";
 import type {
   Entity,
   EntityId,
+  FamilyRef,
   FiberShown,
   GameDef,
   GameEvent,
@@ -13,10 +14,11 @@ import type {
   View,
   ViewEvent,
   Waiting,
+  ZoneDef,
   ZoneId,
   ZoneRef,
 } from "./types.js";
-import { canSee } from "./zones.js";
+import { canSee, instancesOf } from "./zones.js";
 
 /** An entity as `viewer` may see it: itself, or a placeholder. */
 export function seen<V>(
@@ -29,13 +31,13 @@ export function seen<V>(
     : { ref: e.ref, zone: e.zone, hidden: true };
 }
 
-/** The state as `viewer` may see it. */
 /** The flow as `viewer` sees it: what it waits on, and what kinds show them. */
 function flowFor<V>(game: GameDef<V>, state: State<V>, viewer: PlayerId) {
   const { waiting, fibers } = flowOf(game, state);
   return { waiting, shown: shownFor(fibers, viewer) };
 }
 
+/** The state as `viewer` may see it. */
 export function view<V>(
   game: GameDef<V>,
   state: State<V>,
@@ -70,6 +72,21 @@ export function viewEntities<V, P>(
   const refs = v.zones[zone.id];
   if (!refs) throw new RulesError(`Unknown zone "${zone.id}"`);
   return refs.map((ref) => v.entities[ref] as Entity<P> | HiddenEntity);
+}
+
+/**
+ * A zone family's instances in a view: what `s.zones(family, player?)` is to
+ * rules code. In seat order, then index order; only `player`'s when given.
+ *
+ * @example
+ * viewZones(g.view, factory).map((f) => viewEntities(g.view, f));
+ */
+export function viewZones<V, P>(
+  v: View<V>,
+  family: FamilyRef<P> & { readonly def: ZoneDef },
+  player?: PlayerId,
+): ZoneRef<P>[] {
+  return instancesOf(family, v, player);
 }
 
 /** The shown records a viewer gets, merged: the root's and their own fibers', innermost last. */

@@ -4,7 +4,6 @@ import clsx from "clsx";
 import { AnimatePresence, motion } from "motion/react";
 import { sealedBids } from ".";
 import { GameFrame } from "../../site/GameFrame";
-import { actionInputs, findInput, zoneCards } from "../../ui/inputs";
 import {
   Banner,
   Button,
@@ -14,6 +13,8 @@ import {
   Stat,
   wait,
 } from "../../ui/kit";
+import { zoneCards } from "../../ui/zoneCards";
+import * as game from "./game";
 import { ITEMS, points, sealed, sold } from "./game";
 
 const NAMES: Record<PlayerId, string> = { p1: "You", p2: "Bot 2", p3: "Bot 3" };
@@ -35,7 +36,7 @@ export default function SealedBids() {
 
   const { vars, players } = g.view;
   const me = players.includes(g.viewer) ? g.viewer : null;
-  const bids = actionInputs(g.legal, "placeBid");
+  const bids = g.legal.filter(game.placeBid.is);
   // #region waiting
   const waitingOn = new Set(
     g.view.waiting
@@ -46,7 +47,7 @@ export default function SealedBids() {
   const { coins, won } = vars;
   const scored = { coins, won };
   const lotsLeft = vars.items.length + (vars.lot ? 1 : 0);
-  const again = findInput(g.legal, "again");
+  const again = g.legal.find(game.again.is);
   const over = g.view.waiting.some((w) => w.label === "Play again");
   const result = vars.lastResult;
 

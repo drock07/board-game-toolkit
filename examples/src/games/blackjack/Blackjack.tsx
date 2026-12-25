@@ -3,10 +3,11 @@ import { AnimatePresence, motion } from "motion/react";
 import { blackjack } from ".";
 import { GameFrame } from "../../site/GameFrame";
 import { CardBack, PlayingCard } from "../../ui/cards";
-import { actionInputs, findInput, zoneCards } from "../../ui/inputs";
 import { Banner, Button, OptionButton, Stat, wait } from "../../ui/kit";
+import { zoneCards } from "../../ui/zoneCards";
 import type { PlayingCard as Card } from "../shared/cards";
 import type { HandResult } from "./game";
+import * as game from "./game";
 import { dealer as dealerZone, handTotal, player as playerZone } from "./game";
 
 const RESULT: Record<
@@ -98,13 +99,13 @@ export default function Blackjack() {
     })[r];
 
   let actions = null;
-  const go = findInput(g.legal, "continue");
+  const go = g.legal.find(game.next.is);
   if (label === "Place a bet") {
     actions = (
       <div className="flex flex-col items-center gap-2">
         <span className="eyebrow">Place a bet</span>
         <div className="flex flex-wrap justify-center gap-2">
-          {actionInputs(g.legal, "placeBet").map((input) => {
+          {g.legal.filter(game.placeBet.is).map((input) => {
             const { amount } = input.args;
             return (
               <OptionButton key={amount} onClick={() => g.submit(input)}>
@@ -118,8 +119,8 @@ export default function Blackjack() {
       </div>
     );
   } else if (label === "Hit or stand") {
-    const hit = findInput(g.legal, "hit");
-    const stand = findInput(g.legal, "stand");
+    const hit = g.legal.find(game.hit.is);
+    const stand = g.legal.find(game.stand.is);
     actions = (
       <>
         <Button

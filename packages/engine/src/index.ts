@@ -71,7 +71,7 @@ export {
   viewEvents,
 } from "./define/play.js";
 export type { InitOptions } from "./play.js";
-export { viewEntities } from "./views.js";
+export { viewEntities, viewZones } from "./views.js";
 export { canSee } from "./zones.js";
 
 // Errors

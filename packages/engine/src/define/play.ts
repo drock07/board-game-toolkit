@@ -18,34 +18,37 @@ import type { Game, InputOf } from "./types.js";
 
 // --- Typed engine entry points ---------------------------------------------
 
-export function init<V, H>(game: Game<V, H>, opts: InitOptions): State<V> {
+export function init<V, Actions>(
+  game: Game<V, Actions>,
+  opts: InitOptions,
+): State<V> {
   return start(game, opts);
 }
 
 /** The new state and its events, or `{ ok: false, reason }` for an illegal input. */
-export function apply<V, H>(
-  game: Game<V, H>,
+export function apply<V, Actions>(
+  game: Game<V, Actions>,
   state: State<V>,
-  input: InputOf<H>,
+  input: InputOf<Actions>,
 ): Applied<V> {
   return run(game, state, input);
 }
 
-export function check<V, H>(
-  game: Game<V, H>,
+export function check<V, Actions>(
+  game: Game<V, Actions>,
   state: State<V>,
-  input: InputOf<H>,
+  input: InputOf<Actions>,
 ): true | string {
   return checkInput(game, state, input);
 }
 
 /** Every input `player` could give now, or every actor's when no player is given. */
-export function legalInputs<V, H>(
-  game: Game<V, H>,
+export function legalInputs<V, Actions>(
+  game: Game<V, Actions>,
   state: State<V>,
   player?: PlayerId,
-): InputOf<H>[] {
-  return legal(game, state, player) as InputOf<H>[];
+): InputOf<Actions>[] {
+  return legal(game, state, player) as InputOf<Actions>[];
 }
 
 export const current = whose;

@@ -1,0 +1,110 @@
+---
+title: Building the UI
+description: Wire a board to legal inputs, list zones from a view, and share one screen between players.
+sidebar:
+  order: 8
+---
+
+import Source from "../../../components/Source.astro";
+
+`useGame` gives a React component everything it needs to show a game and play
+it. You render `g.view`, and turn `g.legal` into things to click.
+
+## One host, one screen
+
+A host runs the game for one screen, and its **viewer** is the person looking
+at it. Three parts of the result are about people, and they differ:
+
+| Field      | What it is                                                              |
+| ---------- | ----------------------------------------------------------------------- |
+| `g.viewer` | Whose view is showing. The first human seat, unless you choose another. |
+| `g.actors` | Everyone who may act now, whether or not they're the viewer.            |
+| `g.legal`  | What the **viewer** may do now. Empty when it's someone else's turn.    |
+
+The viewer doesn't follow the turn. In a game against bots that's what you
+want: you keep seeing your own hand while they play. To share a screen, see
+[Hot seat](#hot-seat).
+
+While events play back, `actors` and `legal` are both empty, so nobody can act
+on a state they haven't seen yet.
+
+## From a legal input to a click
+
+`g.legal` has one input for each move the viewer could make, ready to submit.
+On a Tic-Tac-Toe board with two empty cells it has two, like
+`{ player: "p1", action: "placeMark", args: { index: 4 } }`.
+
+So for each thing on the board, look for the input that uses it. An action's
+`is` narrows `g.legal` to that action, which types `args`:
+
+<Source file="snippets/Board.tsx" region="legal" />
+
+One lookup gives a cell all it needs: it's enabled if there's an input, and a
+click submits it. The same test can highlight it.
+
+<Source file="snippets/Board.tsx" region="board" />
+
+- **You don't repeat the rules.** If the cell can't be played, there's no
+  input.
+- **`submit` returns a reason** if the input was rejected, and `undefined` if
+  it was played. An input from `g.legal` is only rejected if the game has
+  moved on since.
+- **For a move that isn't listed**, build it. Blackjack's `enumerate` offers a
+  few bets, so a box for any amount would submit
+  `placeBet.by(g.viewer, { amount })` and show the reason if it's rejected.
+
+## Reading zones from a view
+
+A view has the same reads as rules code:
+
+| In rules                   | In a UI                              |
+| -------------------------- | ------------------------------------ |
+| `s.vars`                   | `g.view.vars`                        |
+| `s.entities(zone)`         | `viewEntities(g.view, zone)`         |
+| `s.zones(family, player?)` | `viewZones(g.view, family, player?)` |
+
+`viewZones` lists a family's instances, so a page doesn't repeat how many
+there are:
+
+<Source file="snippets/boards.ts" region="view" />
+
+`viewEntities` may return placeholders for entities the viewer can't see.
+Filtering with the entity type's `is` keeps only the visible ones, and types
+their props. Use an entity's `ref` as its React key, since a placeholder has
+one too.
+
+## Hot seat
+
+To pass one screen around, move the viewer to the next person when the current
+one has nothing left to do. This finds them:
+
+<Source file="snippets/HotSeat.tsx" region="next" />
+
+- **`g.actors` may include bots**, which answer for themselves, so they're
+  left out.
+- **During playback `g.actors` is empty**, so there's no next seat, and the
+  viewer stays put until the move has played out.
+- **When several people may act at once**, as in
+  [`everyone`](/board-game-toolkit/reference/flow/everyone/), the screen goes
+  to each in turn.
+
+If players have hidden hands, don't switch straight over: the next player's
+hand would show to whoever is still looking. Cover the table until they take
+the screen:
+
+<Source file="snippets/HotSeat.tsx" region="pass" />
+
+If nothing is hidden, follow the turn with no cover:
+
+<Source file="snippets/HotSeat.tsx" region="follow" />
+
+`setViewer` clears `g.log`, because the events in it were the last viewer's.
+If you show a history of the game, keep what's public in the vars.
+
+## See also
+
+- [Animating events](/board-game-toolkit/guides/animating-events/): play a
+  move back before the next one.
+- [Views](/board-game-toolkit/concepts/views/): what each player may see.
+- [Designing action args](/board-game-toolkit/guides/action-args/): what
+  `enumerate` should list.

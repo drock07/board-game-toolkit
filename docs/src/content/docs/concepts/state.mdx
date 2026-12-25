@@ -43,14 +43,45 @@ and pass the zones to `define`:
 
 <Source file="snippets/highCard.ts" region="box" />
 
-A zone handle names an instance: `deck`, `hand.of("ann")`, `factory.at(2)`.
-Reading through a handle is typed: `s.entities(hand.of(p))` returns
-`Entity<{ rank: number }>[]`.
+**A zone handle names a place; `s` tells you what's in it.** `deck`,
+`hand.of("ann")` and `factory.at(2)` are addresses. `of` and `at` only build an
+id, like `"hand:ann"`, and never look at the state:
+
+| To…                       | Use                                    | Reads the state? |
+| ------------------------- | -------------------------------------- | ---------------- |
+| Name a zone               | `deck`, `hand.of(p)`, `factory.at(i)`  | No               |
+| List a family's instances | `s.zones(factory)`, `s.zones(line, p)` | Yes              |
+| See what's in a zone      | `s.entities(zone)`, `s.count(zone)`    | Yes              |
+
+The set of zones is fixed at `init`, so an address never goes stale, and you
+can build one anywhere, in a UI too. It also means nothing checks an address
+until it's read: `factory.at(99)` is fine on its own, and
+`s.count(factory.at(99))` throws.
+
+## Reading state
+
+Conditions, `enumerate` and `validate` get a **reader**, `s`: the game as it is
+now, read-only.
+
+| Read                       | What it gives you                                                                            |
+| -------------------------- | -------------------------------------------------------------------------------------------- |
+| `s.vars`                   | The vars: `s.vars.round === 3`.                                                              |
+| `s.players`                | Every seat, in order.                                                                        |
+| `s.actor`                  | The player the flow is bound to here, like whose turn it is. `undefined` outside a turn.     |
+| `s.entities(zone)`         | The zone's entities, top first, typed by the zone: `s.entities(hand.of(p))[0]?.props.rank`.  |
+| `s.count(zone)`            | How many entities are in the zone.                                                           |
+| `s.zones(family, player?)` | A family's instances: `s.zones(factory).every((f) => s.count(f) === 0)`.                     |
+| `s.entity(id)`             | One entity, by id. Narrow it with its type, `card.is(e)`, to read its props.                 |
+| `turnNode.shown(s)`        | What a running node shows. See [What nodes show](/board-game-toolkit/reference/flow/shown/). |
+
+`enumerate` and `validate` also get the `actor` as an argument. Prefer it to
+`s.actor` there: it's always the player who's acting, even when several may.
 
 ## Changing state: transactions
 
 Rules code changes state through a transaction, `tx`: in a `step`, an
-action's `execute`, setup, or an effect's `resolve`. Its ops:
+action's `execute`, setup, or an effect's `resolve`. It has every read above,
+which see the transaction's own changes so far, and these ops:
 
 | Op                                     | What it does                                                        |
 | -------------------------------------- | ------------------------------------------------------------------- |
@@ -65,9 +96,6 @@ action's `execute`, setup, or an effect's `resolve`. Its ops:
 | `tx.random`                            | Seeded randomness: `int`, `float`, `pick`, `shuffle`, `roll(D6)`.   |
 | `tx.cause(effect, data)`               | Causes an [effect](/board-game-toolkit/concepts/effects/).          |
 | `tx.end(result)`                       | Ends the game.                                                      |
-
-Readers (`s` in conditions, `enumerate` and `validate`) have the same reading
-methods, `entities`, `count`, `entity`, `zones`, and the vars, read-only.
 
 Each op is logged as an [event](/board-game-toolkit/concepts/events/). If
 rules code throws, `apply` throws too, and the state you passed is untouched.

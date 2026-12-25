@@ -58,14 +58,20 @@ Everything below is written with the core's functions, so it's all typed by
 
 An action is something a player can do.
 
-- **`enumerate(s, actor)`** lists the args that could be legal for the actor.
-  It's how bots, fuzzing and UIs find moves, and it types the args.
-- **`validate(s, args, actor)`** returns `true` or a reason. It's checked for
-  every input, so a player can't play a card they don't hold.
+- **`enumerate(s, actor)`** lists the moves the actor could make, as an array
+  of args: here, `{ id }` for each card in hand. The shape is up to you, and
+  it types `args` below. Bots, fuzzing and UIs find moves here.
+- **`validate(s, args, actor)`** returns `true` or a reason. It's optional:
+  without it, the legal args are exactly the ones `enumerate` lists. With it,
+  it alone decides, so here it checks that the card is in the actor's hand.
 - **`execute(tx, args, actor)`** changes the state through `tx`, a
   transaction. Every change becomes an event.
 
-The handle builds typed inputs: `playCard.by("ann", { id: "card#3" })`.
+`s` is a reader, the game as it is now; [State](/board-game-toolkit/concepts/state/#reading-state)
+lists what it offers. The handle builds typed inputs:
+`playCard.by("ann", { id: "card#3" })`. For how to choose args and when to
+write a `validate`, see
+[Designing action args](/board-game-toolkit/guides/action-args/).
 
 ## Rules and the flow
 
@@ -97,3 +103,21 @@ There's no separate list of names to keep in sync. `rules` derives the game's
 **spec**, a JSON description of its zones and flow that tools and saves use,
 from the handles and builders. If you want to see it, `game.spec` is there;
 see [Determinism and saves](/board-game-toolkit/concepts/determinism/).
+
+## Reading the types
+
+You rarely write the engine's generic types, but you'll see them when you
+hover. Each parameter stands for something in your own code:
+
+| Parameter | Stands for                            | In High Card       |
+| --------- | ------------------------------------- | ------------------ |
+| `V`       | Your vars, from `define<Vars>`.       | `Vars`             |
+| `P`       | An entity's props, from `entity<P>`.  | `{ rank: number }` |
+| `A`       | An action's args, from `enumerate`.   | `{ id: string }`   |
+| `N`       | An action's name.                     | `"playCard"`       |
+| `Actions` | Every action in the flow, as a union. | `typeof playCard`  |
+
+So `ZoneRef<P>` is a zone that holds entities with props `P`, and
+`InputOf<Actions>` is any input the game accepts: here,
+`{ player: string; action: "playCard"; args: { id: string } }`. With more
+actions it's a union, and checking `action`, or an action's `is`, picks one.

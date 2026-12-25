@@ -3,8 +3,8 @@ import clsx from "clsx";
 import { motion } from "motion/react";
 import { minimaxBot, ticTacToe } from ".";
 import { GameFrame } from "../../site/GameFrame";
-import { findInput } from "../../ui/inputs";
 import { Button, Hint, Overlay, Stat, wait } from "../../ui/kit";
+import * as game from "./game";
 import { markOf, type Mark } from "./game";
 
 const NAMES = { p1: "You", p2: "Computer" };
@@ -59,7 +59,7 @@ export default function TicTacToe() {
   const myMove = g.legal.some((i) => i.action === "placeMark");
   const over = vars.winner !== null || vars.tie;
   const me = markOf(players, "p1");
-  const again = findInput(g.legal, "again");
+  const again = g.legal.find(game.again.is);
 
   let result = "";
   if (vars.winner === "p1") result = "You win!";
@@ -100,11 +100,9 @@ export default function TicTacToe() {
         className="grid aspect-square w-full max-w-110 grid-cols-3 grid-rows-3"
       >
         {marks.map((m, index) => {
-          const input = findInput(
-            g.legal,
-            "placeMark",
-            (a) => a.index === index,
-          );
+          const input = g.legal
+            .filter(game.placeMark.is)
+            .find((i) => i.args.index === index);
           return (
             <div
               key={index}
