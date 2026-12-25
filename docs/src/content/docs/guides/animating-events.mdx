@@ -75,6 +75,31 @@ The effect's event is logged when it's caused, before its abilities and its
 `resolve` run, so the hit shows before the hit points drop. An effect
 whispered to some players (its `to`) plays back only for them.
 
+## Results everyone sees together
+
+Screens on different devices play back at their own pace. Most of the time
+that's fine, but not when everyone has just acted at once: sealed bids are in,
+or hands are chosen, and the result should be a shared moment. So when an
+[`everyone`](/board-game-toolkit/reference/flow/everyone/) or a
+[`simultaneous`](/board-game-toolkit/reference/flow/simultaneous/) ends, what
+follows waits for every player's screen:
+
+<Source file="snippets/reveal.ts" region="flow" />
+
+1. Every player's screen finishes showing the last choice. The table doesn't
+   send the result until then, so nobody can find it out early.
+2. The result starts on all of them together, give or take the network.
+3. Nobody can move, bots included, until every screen has shown it. How long
+   that takes is up to each screen's handlers.
+
+Meanwhile `legal` and `actors` are empty. A screen that's ready first can say why
+with `waitingFor`, from `useScreen`: the seats everyone is waiting for.
+
+On one device the only screen is always ready, so you won't notice any of
+this. Online, set a
+[time limit](/board-game-toolkit/guides/server/#playing-at-different-speeds)
+for slow screens.
+
 ## Flow events keep the view in step
 
 What nodes show, like a `turn`'s count of rolls (`turnNode.shown(view)`),

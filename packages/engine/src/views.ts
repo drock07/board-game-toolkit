@@ -212,6 +212,7 @@ export function replay<V, E extends { ref: Ref; zone: ZoneId; id?: EntityId }>(
         if (ev.result !== undefined) out.result = ev.result;
         break;
       case "effect":
+      case "sync":
         break;
       case "flow":
         // A player's flow event replaces their view's; a state's frames hold its flow

@@ -428,6 +428,12 @@ export interface KindCtx<V> extends ReadCtx<V> {
   transact<R>(body: (tx: Tx<V>) => R): R;
   /** Queues the abilities `event` fires at `timing`, to run above this frame. */
   fire(event: GameEvent, timing: "before" | "after"): void;
+  /**
+   * Logs a `sync` event, for a kind that has waited for every player: a table
+   * holds what follows until their screens catch up. Does nothing inside a
+   * player's own fiber, where the others are still busy.
+   */
+  sync(): void;
 }
 
 /** A node kind: how the engine runs nodes of this kind. Built-ins and custom kinds alike. */
@@ -516,6 +522,8 @@ export type GameEvent<V = unknown, E = Entity> =
   /** A caused effect, logged when caused; `to` limits who sees it. */
   | { type: "effect"; name: string; data: unknown; to?: readonly PlayerId[] }
   | { type: "ended"; result: unknown }
+  /** Everyone is done, so a `simultaneous` or `everyone` ended. Nothing else changed. */
+  | { type: "sync" }
   /**
    * What the flow waits on and what its kinds show changed, logged at the
    * end of an input. `fibers` holds what each stack shows, the root first;

@@ -62,6 +62,9 @@ export function contextFor<V>(
       if (hits.length)
         ctx.state = { ...ctx.state, pending: [...hits, ...ctx.state.pending] };
     },
+    sync: () => {
+      if (fiber === ROOT) log.push({ type: "sync" });
+    },
   };
   return ctx;
 }

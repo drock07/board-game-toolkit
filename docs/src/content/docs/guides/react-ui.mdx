@@ -39,7 +39,7 @@ Use it for as many seats at once as you like: a component for each hand, and
 another for the public board. They all move through the game together.
 
 `useScreen(screen)` has what isn't any one seat's: `actors` (everyone who may
-act now), `playing`, `players`, and the `status` of an online game.
+act now), `playing`, `players`, and an online game's `status` and `waitingFor`.
 
 While events play back, `actors` and `legal` are both empty, so nobody can act
 on a state they haven't seen yet.

@@ -1,11 +1,15 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import {
+  defaultNodes,
+  define,
+  entity,
   init,
   legalInputs,
   randomBot,
   replay,
   replayInputs,
   view,
+  zone,
   type View,
 } from "../index.js";
 import { jsonEqual } from "../json.js";
@@ -259,4 +263,187 @@ test("a listener that throws doesn't undo the move", () => {
   expect(table.inputs).toHaveLength(1);
   expect(log).toHaveBeenCalledOnce();
   log.mockRestore();
+});
+
+// `go` puts down a secret card, which is revealed, and then cheered
+const secret = entity<{ n: number }>("secret");
+const pile = zone("pile", { holds: secret, visibility: "hidden" });
+const core = define<{ turn: number; down: string | null }>({
+  zones: [pile],
+}).withNodes(defaultNodes);
+const cheer = core.effect("cheer");
+const go = core.action("go", {
+  execute(tx) {
+    tx.vars.down = tx.create(secret, { n: 777 }, pile);
+    tx.vars.turn++;
+  },
+});
+const quiet = core.action("quiet", {
+  execute: (tx) => void tx.vars.turn++,
+});
+// Everyone at once, with nothing to do: over in a moment
+const allAtOnce = () => core.simultaneous(core.step(() => {}));
+const syncGame = core.rules({
+  players: [2, 3],
+  setup: (tx) => void (tx.vars = { turn: 0, down: null }),
+  flow: core.turns(
+    {},
+    core.seq(
+      core.prompt({ label: "Go" }, go, quiet),
+      core.branch([
+        {
+          when: (s) => s.vars.down !== null,
+          then: core.seq(
+            allAtOnce(),
+            core.step((tx) => {
+              tx.flip(tx.vars.down!, true);
+              tx.vars.down = null;
+            }),
+            allAtOnce(),
+            core.step((tx) => tx.cause(cheer, undefined)),
+          ),
+        },
+      ]),
+    ),
+  ),
+});
+const slow = { acks: false };
+const steps = (s: { got: TableMessage[] }) =>
+  s.got.flatMap((m) =>
+    m.type === "part"
+      ? m.steps
+          .map((x) => Object.values(x)[0]!)
+          .map((e) => ("name" in e ? e.name : e.type))
+      : [],
+  );
+const caughtUp = (s: ReturnType<typeof join>) => {
+  const { part } = s.got
+    .filter((m) => m.type === "part" || m.type === "start")
+    .at(-1)!;
+  s.say({ type: "played", part });
+};
+
+test("what follows everyone acting at once is held until every screen catches up, then blocks moves until all have shown it", () => {
+  const table = new GameTable(syncGame, {
+    players: [
+      { id: "a", name: "Ann" },
+      { id: "b", name: "Bob" },
+    ],
+  });
+  const a = join(table, { player: "a" }, slow);
+  const b = join(table, { player: "b" }, slow);
+  [a, b].forEach(caughtUp);
+  expect(table.submit(go.by("a"))).toBeUndefined();
+
+  // What came before it is out, and only that
+  expect(steps(a)).toEqual(["created", "vars"]);
+  expect(a.last("holding").for).toEqual(["a", "b"]);
+  caughtUp(a);
+  expect(a.last("holding").for).toEqual(["b"]);
+  expect(steps(a)).toEqual(["created", "vars"]);
+
+  // Joining now shows no more than the others have
+  const late = join(table, { seats: ["spectator"] }, slow);
+  expect(late.views.spectator!.vars.turn).toBe(1);
+  expect(late.last("holding").for).toEqual(["b"]);
+  for (const s of [a, b, late]) {
+    expect(JSON.stringify(s.got)).not.toContain("777");
+    expect(s.last("open")?.actors ?? []).not.toContain("b");
+  }
+  expect(table.submit(quiet.by("b"))).toBe("Waiting for Bob");
+
+  // Each time lines everyone up again
+  caughtUp(b);
+  expect(steps(a).slice(2)).toEqual(["sync", "flipped", "vars"]);
+  caughtUp(b);
+  caughtUp(a);
+  expect(steps(a).slice(5)).toEqual(["sync", "cheer", "flow"]);
+  expect(table.submit(quiet.by("b"))).toBe("Waiting for Ann, Bob");
+  caughtUp(a);
+  expect(b.last("open").actors).toEqual(["a"]);
+  caughtUp(b);
+  expect(b.last("open").actors).toEqual(["b"]);
+  expect(a.views.a).toEqual(view(syncGame, table.state, "a"));
+  expect(late.views.spectator).toEqual(
+    view(syncGame, table.state, "spectator"),
+  );
+
+  // Without one, nobody waits
+  expect(table.submit(quiet.by("b"))).toBeUndefined();
+  expect(table.submit(quiet.by("a"))).toBeUndefined();
+  // But the next one starts by letting everyone catch up on those
+  expect(table.submit(go.by("b"))).toBeUndefined();
+  a.leave();
+  expect(b.last("holding").for).toEqual(["b"]);
+  // Nobody left to wait for
+  b.leave();
+  late.leave();
+  expect(table.submit(go.by("a"))).toBeUndefined();
+  // A restart forgets the hold
+  join(table, { player: "a" }, slow);
+  table.submit(go.by("b"));
+  expect(table.submit(quiet.by("a"))).toMatch(/^Waiting for/);
+  table.restart();
+  expect(table.submit(quiet.by("a"))).toBeUndefined();
+});
+
+test("a screen that takes too long isn't waited for until it catches up", async () => {
+  const table = new GameTable(syncGame, {
+    players: ["a", "b", { id: "c", controller: (l) => l.find(quiet.is)! }],
+    syncTimeout: 1000,
+    botDelay: 10,
+  });
+  join(table, { player: "a" });
+  const stuck = join(table, { player: "b" }, slow);
+  await vi.advanceTimersByTimeAsync(5000); // nothing is waiting yet
+  table.submit(go.by("a"));
+  await vi.advanceTimersByTimeAsync(999);
+  expect(table.submit(quiet.by("b"))).toBe("Waiting for b");
+  await vi.advanceTimersByTimeAsync(1);
+  // Once is enough: neither the second time nor the bot waits again
+  expect(table.submit(quiet.by("b"))).toBeUndefined();
+  await vi.advanceTimersByTimeAsync(10);
+  expect(table.inputs).toHaveLength(3);
+  caughtUp(stuck);
+  table.submit(go.by("a"));
+  await vi.advanceTimersByTimeAsync(0);
+  expect(table.submit(quiet.by("b"))).toBe("Waiting for b");
+});
+
+test("waitFor chooses which screens count", () => {
+  const table = new GameTable(syncGame, { players: ["a", "b"] });
+  const tv = join(table, { seats: ["spectator"], waitFor: true }, slow);
+  join(table, { player: "a", waitFor: false }, slow);
+  join(table, { seats: ["spectator"] }, slow);
+  table.submit(go.by("a"));
+  expect(tv.last("holding").for).toEqual(["spectator"]);
+  for (let i = 0; i < 3; i++) caughtUp(tv);
+  expect(table.submit(quiet.by("b"))).toBeUndefined();
+});
+
+test("a round inside one player's own flow doesn't hold the others", () => {
+  const c = define<{ n: number }>().withNodes(defaultNodes);
+  const ok = c.action("ok", { execute: (tx) => void tx.vars.n++ });
+  const game = c.rules({
+    players: 2,
+    setup: (tx) => void (tx.vars = { n: 0 }),
+    flow: c.seq(
+      c.simultaneous(
+        c.seq(
+          c.prompt(ok),
+          c.simultaneous(c.step(() => {})),
+          c.prompt({ label: "Again" }, ok),
+        ),
+      ),
+      c.step((tx) => tx.end()),
+    ),
+  });
+  const table = new GameTable(game, { players: ["a", "b"] });
+  const a = join(table, { player: "a" });
+  for (const p of ["a", "a", "b"])
+    expect(table.submit(ok.by(p))).toBeUndefined();
+  expect(steps(a)).not.toContain("sync");
+  table.submit(ok.by("b"));
+  expect(table.state.status).toBe("finished");
+  expect(a.last("holding")).toBeDefined();
 });

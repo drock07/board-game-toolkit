@@ -27,11 +27,19 @@ export const anyone: Kind<Of<"anyone">> = {
     isExit(answer.result) ? answer.result : "done",
 };
 
-/** Runs its body once per player, all at once, each on its own fiber bound to that player. */
+/**
+ * Runs its body once per player, all at once, each on its own fiber bound to
+ * that player. Everyone has waited for each other by the end, so what follows
+ * is theirs to see together: it ends with a `sync`.
+ */
 export const simultaneous: Kind<Of<"simultaneous">> = {
   children: (n) => [n.body],
-  run: (n, f, ctx) =>
-    f.i === 0
-      ? { spawn: ctx.state.players.map((player) => ({ node: n.body, player })) }
-      : "done",
+  run(n, f, ctx) {
+    if (f.i === 0)
+      return {
+        spawn: ctx.state.players.map((player) => ({ node: n.body, player })),
+      };
+    ctx.sync();
+    return "done";
+  },
 };
