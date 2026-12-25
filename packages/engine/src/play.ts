@@ -1,3 +1,4 @@
+import { RulesError } from "./errors.js";
 import {
   boundActor,
   fiberIds,
@@ -23,11 +24,11 @@ import {
   type Frame,
   type GameDef,
   type GameEvent,
-  type Input,
   type Kind,
   type KindCtx,
   type Node,
   type PlayerId,
+  type RawInput,
   type ReadCtx,
   type State,
   type Waiting,
@@ -112,10 +113,12 @@ export function waitingFor<V>(
   );
 }
 
+const UNAVAILABLE = "That move isn't available";
+
 export function check<V>(
   game: GameDef<V>,
   state: State<V>,
-  input: Input,
+  input: RawInput,
 ): true | string {
   if (state.status === "finished") return "The game has finished";
   if (!waitingFrames(game, state).length) return "No prompt is open";
@@ -131,10 +134,17 @@ export function check<V>(
     return `"${input.action}" is not an action of the current prompt`;
   const impl = game.impl.actions[input.action]!;
   const s = reader(game, state, w.fiber);
-  if (impl.validate) return impl.validate(s, input.args, input.player);
-  return impl.enumerate(s, input.player).some((a) => jsonEqual(a, input.args))
-    ? true
-    : "That move isn't available";
+  const listed = () =>
+    impl.enumerate(s, input.player).some((a) => jsonEqual(a, input.args));
+  if (!impl.validate) return listed() || UNAVAILABLE;
+  try {
+    return impl.validate(s, input.args, input.player);
+  } catch (e) {
+    // Args may name a zone or entity that doesn't exist, since a client can
+    // send anything. If `enumerate` offers them, it's a bug in the rules.
+    if (e instanceof RulesError && !listed()) return UNAVAILABLE;
+    throw e;
+  }
 }
 
 /** Every input `player` could give now, or every actor's when no player is given. */
@@ -142,9 +152,9 @@ export function legalInputs<V>(
   game: GameDef<V>,
   state: State<V>,
   player?: PlayerId,
-): Input[] {
+): RawInput[] {
   if (state.status === "finished") return [];
-  const out: Input[] = [];
+  const out: RawInput[] = [];
   for (const w of waitingFrames(game, state)) {
     const s = reader(game, state, w.fiber);
     for (const p of actorsOf(game, state, w).filter(
@@ -220,7 +230,7 @@ export function init<V>(game: GameDef<V>, opts: InitOptions): State<V> {
 export function apply<V>(
   game: GameDef<V>,
   state: State<V>,
-  input: Input,
+  input: RawInput,
 ): Applied<V> {
   const problem = check(game, state, input);
   if (problem !== true) return { ok: false, reason: problem };

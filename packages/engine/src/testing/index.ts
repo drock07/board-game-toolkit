@@ -18,8 +18,8 @@ import { hashJson } from "../serialize.js";
 import type {
   GameDef,
   GameEvent,
-  Input,
   PlayerId,
+  RawInput,
   State,
   View,
   ViewEvent,
@@ -30,7 +30,7 @@ import { canSee } from "../zones.js";
 /** A bot that picks uniformly from the legal inputs it's given, seeded. */
 export function randomBot(seed: string) {
   const random = seededRandom(seed);
-  return <I extends Input>(legal: readonly I[]): I => random.pick(legal);
+  return <I extends RawInput>(legal: readonly I[]): I => random.pick(legal);
 }
 
 /** Every entity a player may not see must be a placeholder in their view. */
@@ -54,7 +54,7 @@ export function checkViews<V>(game: GameDef<V>, state: State<V>): void {
 export function applyOrThrow<V>(
   game: GameDef<V>,
   state: State<V>,
-  input: Input,
+  input: RawInput,
 ): State<V> {
   const out = apply(game, state, input);
   if (!out.ok) throw new Error(out.reason);
@@ -173,7 +173,7 @@ export function hashState<V>(state: State<V>): string {
 /** Applies inputs in order and returns every state, starting with `init`'s. Throws on a rejected input. */
 export function simulate<V>(
   game: GameDef<V>,
-  opts: InitOptions & { inputs: readonly Input[] },
+  opts: InitOptions & { inputs: readonly RawInput[] },
 ): State<V>[] {
   const states = [init(game, opts)];
   opts.inputs.forEach((input, i) => {
@@ -188,7 +188,7 @@ export function simulate<V>(
 export interface GoldenReplay {
   players: PlayerId[];
   seed: string;
-  inputs: Input[];
+  inputs: RawInput[];
   finalStateHash: string;
 }
 
@@ -200,10 +200,10 @@ export interface GoldenReplay {
 export function record<V>(
   game: GameDef<V>,
   opts: InitOptions & { maxInputs: number },
-  choose: (state: State<V>, step: number) => Input | undefined,
+  choose: (state: State<V>, step: number) => RawInput | undefined,
 ): { golden: GoldenReplay; states: State<V>[] } {
   const states = [init(game, opts)];
-  const inputs: Input[] = [];
+  const inputs: RawInput[] = [];
   for (let i = 0; i < opts.maxInputs; i++) {
     const last = states.at(-1)!;
     if (last.status === "finished") break;
@@ -242,7 +242,7 @@ export type SyncBot<V, I> = (
  * as `apply` would. Returns each state, starting with `init`'s, and the
  * inputs, ready for a golden replay.
  */
-export function playBots<V, I extends Input>(
+export function playBots<V, I extends RawInput>(
   game: GameDef<V>,
   opts: InitOptions & {
     bots: SyncBot<V, I> | Record<PlayerId, SyncBot<V, I>>;

@@ -132,14 +132,18 @@ export interface Entity<P = unknown> {
   readonly faceUp?: boolean;
 }
 
-/** Anything that names a zone instance: `"deck"`, `"hand:ann"`. */
-/** Anything that names a zone instance holding `P`: `"deck"`, `"hand:ann"`. */
+/**
+ * The address of a zone instance: `"deck"`, `"hand:ann"`. It says where, not
+ * what's there; read that with `s.entities(ref)` or `s.count(ref)`. Zones
+ * are fixed at `init`, so a ref can be built anywhere and never goes stale.
+ *
+ * `P` is the props of the entities the zone holds.
+ */
 export interface ZoneRef<P = unknown> {
   readonly id: ZoneId;
   readonly __holds?: P;
 }
 
-/** Anything that names an entity type. */
 /** Anything that names an entity type with props `P`. */
 export interface TypeRef<P = unknown> {
   readonly name: string;
@@ -244,8 +248,12 @@ export interface Scoped {
   scopeOf(node: string): unknown;
 }
 
-/** Read-only access to the game, for conditions, queries and legality. */
+/**
+ * Read-only access to the game as it is now: the `s` that conditions,
+ * `enumerate` and `validate` receive. `V` is your vars.
+ */
 export interface Reader<V> extends Scoped {
+  /** Every seat, in order. */
   readonly players: readonly PlayerId[];
   /**
    * What kinds show here, by kind name, as in a view's `shown`: read it
@@ -253,13 +261,32 @@ export interface Reader<V> extends Scoped {
    * an action's `validate`.
    */
   readonly shown: Record<string, unknown>;
+  /** The game's vars, read-only. */
   readonly vars: DeepReadonly<V>;
   /** The player the flow is bound to here: whose turn it is, or whose ability is running. */
   readonly actor: PlayerId | undefined;
-  /** The zone's entities, top first, typed by what the zone holds. */
+  /**
+   * The zone's entities, top first, typed by what the zone holds. Throws on
+   * a zone that doesn't exist, like `factory.at(99)`.
+   *
+   * @example
+   * const ranks = s.entities(hand.of(actor)).map((c) => c.props.rank);
+   */
   entities<P>(zone: ZoneRef<P>): readonly Entity<P>[];
+  /**
+   * How many entities are in the zone. Throws on a zone that doesn't exist.
+   *
+   * @example
+   * s.count(hand.of(actor)) > 0
+   */
   count(zone: ZoneRef): number;
-  /** A family's instances in seat order then index order; only `player`'s when given. */
+  /**
+   * A family's instances in seat order then index order; only `player`'s when
+   * given. For one instance, build its ref: `hand.of(p)`, `factory.at(i)`.
+   *
+   * @example
+   * s.zones(factory).every((f) => s.count(f) === 0)
+   */
   zones<P>(family: FamilyRef<P>, player?: PlayerId): ZoneRef<P>[];
   /** An entity by id. Throws on an unknown id. Narrow it with an entity type's `is` to type its props. */
   entity(id: EntityId): Entity;
@@ -278,14 +305,21 @@ export interface MoveOptions {
  * is a draft whose changes are kept when the transaction ends.
  */
 export interface Tx<V> extends Scoped {
+  /** Every seat, in order. */
   readonly players: readonly PlayerId[];
   /** As `Reader.shown`. */
   readonly shown: Record<string, unknown>;
+  /** The vars, as a draft: change them in place, or assign a new object. */
   vars: V;
+  /** As `Reader.actor`. */
   readonly actor: PlayerId | undefined;
+  /** As `Reader.entities`, with this transaction's changes so far. */
   entities<P>(zone: ZoneRef<P>): readonly Entity<P>[];
+  /** As `Reader.count`, with this transaction's changes so far. */
   count(zone: ZoneRef): number;
+  /** As `Reader.zones`. */
   zones<P>(family: FamilyRef<P>, player?: PlayerId): ZoneRef<P>[];
+  /** As `Reader.entity`. */
   entity(id: EntityId): Entity;
   /** Removes an entity from the game. */
   destroy(id: EntityId): void;
@@ -306,9 +340,13 @@ export interface Tx<V> extends Scoped {
     count?: number,
     opts?: MoveOptions,
   ): EntityId[];
+  /** Shuffles the zone with the seeded generator, and gives its entities new refs. */
   shuffle(zone: ZoneRef): void;
+  /** Turns an entity face up or down, whatever its zone's visibility. */
   flip(id: EntityId, faceUp: boolean): void;
+  /** Seeded randomness: `int`, `float`, `pick`, `shuffle`, `roll(D6)`. */
   readonly random: Random;
+  /** Ends the game, with its result. */
   end(result?: unknown): void;
   /** Causes an effect: logged now, run (abilities before it, its resolution, abilities after it) once this transaction ends. */
   cause<T>(effect: EffectRef<T>, data: T): void;
@@ -442,7 +480,8 @@ export interface GameDef<V> {
   kinds: Record<string, Kind>;
 }
 
-export interface Input {
+/** An input as the engine runs it, before a game types it; authors use `Input` from `define`. */
+export interface RawInput {
   player: PlayerId;
   action: string;
   args: unknown;
@@ -507,7 +546,6 @@ export interface HiddenEntity {
   readonly hidden: true;
 }
 
-/** The state as a player may see it. Entities and zone lists are keyed by `ref`. */
 /** A prompt that's open, as players see it: who it waits on, and its label if it has one. */
 export interface Waiting {
   label?: string;
@@ -517,13 +555,15 @@ export interface Waiting {
 /**
  * The state as a player may see it. Entities and zone lists are keyed by
  * `ref`. `waiting` and `shown` describe the flow; `flow` events carry their
- * changes, so `replay` rebuilds them too.
+ * changes, so `replay` rebuilds them too. `V` is your vars.
  */
 export interface View<V> {
+  /** Whose view it is. */
   player: PlayerId;
   /** Every seat, in order. */
   players: readonly PlayerId[];
   vars: V;
+  /** Each zone's refs, top first. Read them with `viewEntities` and `viewZones`. */
   zones: Record<ZoneId, Ref[]>;
   entities: Record<Ref, Entity | HiddenEntity>;
   status: "running" | "finished";

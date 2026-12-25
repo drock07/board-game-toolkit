@@ -20,6 +20,12 @@ export interface EntityType<P> extends TypeRef<P> {
   readonly is: (e: Entity | HiddenEntity) => e is Entity<P>;
 }
 
+/**
+ * Declares an entity type: a kind of thing that moves or hides. `P` is its props.
+ *
+ * @example
+ * const card = entity<{ rank: number }>("card");
+ */
 export function entity<P>(name: string): EntityType<P> {
   return { name, is: (e): e is Entity<P> => "type" in e && e.type === name };
 }
@@ -52,20 +58,24 @@ interface ZoneBase<P> extends FamilyRef<P> {
   readonly countOf?: (players: number) => number;
 }
 
+/** A zone with one instance: the handle is its own ref. */
 export interface SharedZone<P> extends ZoneBase<P>, ZoneRef<P> {}
 
+/** A zone with an instance per player. */
 export interface PerPlayerZone<P> extends ZoneBase<P> {
-  /** The player's instance: `hand.of("ann")` is `"hand:ann"`. */
+  /** The address of the player's instance: `hand.of("ann")` is `"hand:ann"`. Not checked until it's read. */
   of(player: PlayerId): ZoneRef<P>;
 }
 
+/** A zone with numbered instances. */
 export interface CountedZone<P> extends ZoneBase<P> {
-  /** Instance `index`: `factory.at(2)` is `"factory:2"`. */
+  /** The address of instance `index`: `factory.at(2)` is `"factory:2"`. Not checked until it's read. */
   at(index: number): ZoneRef<P>;
 }
 
+/** A zone with numbered instances per player. */
 export interface PerPlayerCountedZone<P> extends ZoneBase<P> {
-  /** The player's instance `index`: `line.of("ann", 3)` is `"line:ann:3"`. */
+  /** The address of the player's instance `index`: `line.of("ann", 3)` is `"line:ann:3"`. Not checked until it's read. */
   of(player: PlayerId, index: number): ZoneRef<P>;
 }
 
@@ -78,6 +88,16 @@ export type ZoneFamily<P> =
 export type AnyZone = ZoneFamily<unknown>;
 
 type Count = number | ((players: number) => number);
+
+/**
+ * Declares a zone: a place that holds one type of entity, and says who sees
+ * them. `perPlayer` gives each player an instance, `count` numbers them.
+ *
+ * @example
+ * const deck = zone("deck", { holds: card, visibility: "hidden" });
+ * const hand = zone("hand", { holds: card, perPlayer: true, visibility: "owner" });
+ * const factory = zone("factory", { holds: tile, count: (players) => 2 * players + 1 });
+ */
 
 export function zone<P>(
   name: string,

@@ -7,6 +7,7 @@ import type {
   PlayerId,
   Spec,
   State,
+  ZoneDef,
   ZoneId,
   ZoneRef,
 } from "./types.js";
@@ -20,8 +21,14 @@ export function parseZone(
   spec: Spec,
   id: ZoneId,
 ): { name: string; owner?: PlayerId; index?: number } {
+  return parseZoneId(spec.zones[id.split(":")[0]!], id);
+}
+
+function parseZoneId(
+  def: ZoneDef | undefined,
+  id: ZoneId,
+): { name: string; owner?: PlayerId; index?: number } {
   const [name, ...rest] = id.split(":") as [string, ...string[]];
-  const def = spec.zones[name];
   const out: { name: string; owner?: PlayerId; index?: number } = { name };
   if (def?.perPlayer) {
     const owner = rest.shift();
@@ -41,12 +48,21 @@ export function zonesOf<V, P>(
   family: FamilyRef<P>,
   player?: PlayerId,
 ): ZoneRef<P>[] {
-  if (!game.spec.zones[family.name])
-    throw new RulesError(`Unknown zone "${family.name}"`);
+  const def = game.spec.zones[family.name];
+  if (!def) throw new RulesError(`Unknown zone "${family.name}"`);
+  return instancesOf({ name: family.name, def }, state, player);
+}
+
+/** A family's instances in a state or a view, in seat order then index order. */
+export function instancesOf<P>(
+  family: FamilyRef<P> & { readonly def: ZoneDef },
+  s: { players: readonly PlayerId[]; zones: Record<ZoneId, unknown> },
+  player?: PlayerId,
+): ZoneRef<P>[] {
   const seat = (owner?: PlayerId) =>
-    owner === undefined ? -1 : state.players.indexOf(owner);
-  return Object.keys(state.zones)
-    .map((id) => ({ id, ...parseZone(game.spec, id) }))
+    owner === undefined ? -1 : s.players.indexOf(owner);
+  return Object.keys(s.zones)
+    .map((id) => ({ id, ...parseZoneId(family.def, id) }))
     .filter(
       (z) =>
         z.name === family.name && (player === undefined || z.owner === player),

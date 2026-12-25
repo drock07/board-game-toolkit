@@ -4,7 +4,7 @@
 import { stableStringify } from "./json.js";
 import { apply, init, type InitOptions } from "./play.js";
 import { cyrb128 } from "./rng.js";
-import type { GameDef, Input, Spec, State } from "./types.js";
+import type { GameDef, RawInput, Spec, State } from "./types.js";
 
 export const SPEC_FORMAT = "board-game-toolkit/spec";
 export const SAVE_FORMAT = "board-game-toolkit/save";
@@ -98,7 +98,7 @@ export function load<V>(game: GameDef<V>, text: string): State<V> {
 export function replayInputs<V>(
   game: GameDef<V>,
   opts: InitOptions,
-  inputs: readonly Input[],
+  inputs: readonly RawInput[],
 ): State<V> {
   let s = init(game, opts);
   inputs.forEach((input, i) => {

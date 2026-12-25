@@ -19,11 +19,16 @@ import {
   type GameSnapshot,
 } from "./host.js";
 
-export interface UseGameResult<V, H> extends GameSnapshot<V, H> {
-  submit: GameHost<V, H>["submit"];
-  restart: GameHost<V, H>["restart"];
-  setViewer: GameHost<V, H>["setViewer"];
-  host: GameHost<V, H>;
+/** The host's snapshot, plus its commands. */
+export interface UseGameResult<V, Actions> extends GameSnapshot<V, Actions> {
+  /** Plays an input. Returns why it was rejected, or undefined if it was played. */
+  submit: GameHost<V, Actions>["submit"];
+  /** Starts a new game: a new seed unless one is given. */
+  restart: GameHost<V, Actions>["restart"];
+  /** Shows another seat's view. Skips playback in progress, and clears `log`. */
+  setViewer: GameHost<V, Actions>["setViewer"];
+  /** The host itself, for `useGameEvent`, `useGameEffect` and devtools. */
+  host: GameHost<V, Actions>;
 }
 
 /**
@@ -32,10 +37,10 @@ export interface UseGameResult<V, H> extends GameSnapshot<V, H> {
  * read once; remount (e.g. with a `key`) to change them. `viewer` follows
  * the option.
  */
-export function useGame<V, H>(
-  game: Game<V, H>,
-  opts: GameHostOptions<V, H>,
-): UseGameResult<V, H> {
+export function useGame<V, Actions>(
+  game: Game<V, Actions>,
+  opts: GameHostOptions<V, Actions>,
+): UseGameResult<V, Actions> {
   const [host] = useState(() => new GameHost(game, opts));
   useEffect(() => {
     host.start();
@@ -83,8 +88,8 @@ function useLatest<F>(fn: F) {
  * waits for a returned promise before the next event, so animations can
  * finish. The handler may change between renders without re-registering.
  */
-export function useGameEvent<V, H, K extends EventType | "*">(
-  g: { host: GameHost<V, H> },
+export function useGameEvent<V, Actions, K extends EventType | "*">(
+  g: { host: GameHost<V, Actions> },
   type: K,
   handler: (event: EventOfType<V, K>, view: View<V>) => void | Promise<void>,
 ): void {
@@ -105,8 +110,8 @@ export function useGameEvent<V, H, K extends EventType | "*">(
  * by the effect. Playback waits for a returned promise, as with
  * `useGameEvent`.
  */
-export function useGameEffect<V, H, T>(
-  g: { host: GameHost<V, H> },
+export function useGameEffect<V, Actions, T>(
+  g: { host: GameHost<V, Actions> },
   effect: EffectRef<T>,
   handler: (data: T, view: View<V>) => void | Promise<void>,
 ): void {
