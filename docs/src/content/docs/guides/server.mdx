@@ -2,7 +2,7 @@
 title: Running on a server
 description: Run the engine on a server, apply each player's input there, and send each client only its own view and events.
 sidebar:
-  order: 12
+  order: 13
 ---
 
 import Source from "../../../components/Source.astro";
@@ -82,6 +82,11 @@ render from the view you keep yourself.
 - **Never send the state.** It holds every hand and the random generator's
   state, from which a client could predict every shuffle.
 - **Keep the seed secret** until the game is over, for the same reason.
+- **Check the shape of a message** before calling `apply`: that `args` has the
+  fields its action expects, with a schema library or by hand. The engine
+  rejects a move that's illegal, or that names a card or a zone that doesn't
+  exist. But args are typed only at compile time, so `args: null` can make
+  your rules code throw.
 - **Authenticate the seat.** Take the player from the connection, as the
   room does.
 - **Keep secrets out of vars.** Vars go to every player. Anything one player

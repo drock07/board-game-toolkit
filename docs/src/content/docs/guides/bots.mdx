@@ -2,7 +2,7 @@
 title: Writing a bot
 description: A bot is a function from a seat's legal inputs and view to one of those inputs. Write one, seat it, and play whole games with bots in tests.
 sidebar:
-  order: 8
+  order: 9
 ---
 
 import Source from "../../../components/Source.astro";
@@ -106,7 +106,8 @@ A bot can only play what `legalInputs` offers, and an action with args offers
 what its `enumerate` lists. If a bot never plays some move, check that
 `enumerate` lists it. `enumerate` may list less than `validate` accepts:
 Blackjack's bets enumerate chip amounts and all-in, so bots bet those, while
-its `validate` accepts any whole amount up to the bankroll.
+its `validate` accepts any whole amount up to the bankroll. See
+[Designing action args](/board-game-toolkit/guides/action-args/).
 
 ## See also
 

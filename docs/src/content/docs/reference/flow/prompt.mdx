@@ -45,7 +45,9 @@ The prompt offers its actions; each action decides which args are legal:
 - **`enumerate(s, actor)`** lists the args the player could pass. An action
   without args has one input, with no args.
 - **`validate(s, args, actor)`** returns `true`, or a reason the args are
-  illegal now. Without it, the enumerated args are the legal ones.
+  illegal now. Without it, the enumerated args are the legal ones. With it,
+  it alone decides; see
+  [Designing action args](/board-game-toolkit/guides/action-args/).
 
 `legalInputs(game, state, player)` lists every enumerated input that
 validates. An action whose inputs are all illegal is still in the prompt;

@@ -1,0 +1,106 @@
+---
+title: Designing action args
+description: Choose the shape of a move, list the moves with enumerate, and decide what's legal with validate.
+sidebar:
+  order: 2
+---
+
+import Source from "../../../components/Source.astro";
+
+An action's **args** say which move a player is making: which cell, which
+card, how much to bet. You choose their shape, and `enumerate` is where you
+declare it.
+
+## Args are a move's wire format
+
+An input is `{ player, action, args }`. It's what a client sends to a server,
+what a saved replay stores and what a bot picks from. So keep args to small,
+plain JSON: indexes, ids, names and numbers. Pass a card's id, not the card.
+
+| The player picks…      | Args                | Example                                |
+| ---------------------- | ------------------- | -------------------------------------- |
+| A numbered place       | `{ index }`         | Tic-Tac-Toe's cells                    |
+| An entity              | `{ card: e.id }`    | A card in Crazy Eights                 |
+| One of a few names     | `{ color }`         | Crazy Eights' new color                |
+| An amount              | `{ amount }`        | Blackjack's bet                        |
+| Several things at once | `{ factory, line }` | A tile draft: from where, and to where |
+| Nothing                | none                | Pass, or roll: leave `enumerate` out   |
+
+An object with named fields reads better than a bare number, and leaves room
+to add a field later. For a zone in a family, pass its index and turn it back
+into a zone with the handle, `factory.at(index)`.
+
+## enumerate lists moves and types them
+
+`enumerate(s, actor)` returns an array with one element per move:
+
+<Source file="snippets/boards.ts" region="take" />
+
+It does two jobs:
+
+- **It lists the moves.** `legalInputs`, bots, `fuzz` and `g.legal` in a UI
+  all find moves here.
+- **It types the args.** It returns an array of `{ factory: number; line:
+number }`, so that's what `args` is in `validate` and `execute`, and what
+  `take.by(player, args)` accepts. You never write the type yourself.
+
+## validate decides what's legal
+
+`validate` is optional. Whether you write one changes how an input is checked:
+
+|                      | Without `validate`                   | With `validate`                       |
+| -------------------- | ------------------------------------ | ------------------------------------- |
+| An input is legal if | its args equal one `enumerate` lists | `validate` returns `true`             |
+| The reason, if not   | "That move isn't available"          | the string you return                 |
+| `enumerate` may list | exactly the legal moves              | more (they're filtered out), or fewer |
+
+`validate` **replaces** the check against `enumerate`; it doesn't add to it.
+So it has to test everything that matters, including things `enumerate` made
+sure of, like whose card it is.
+
+Write a `validate` when:
+
+- **There are too many moves to list.** Blackjack enumerates a few chip
+  amounts, and its `validate` accepts any whole amount up to the bankroll.
+- **Players should know why.** "That card doesn't match" helps more than
+  "That move isn't available".
+- **Listing is slow.** Without a `validate`, every input runs `enumerate`.
+
+Otherwise leave it out, and have `enumerate` list only legal moves.
+
+### Args that don't exist
+
+A client can send anything, so `validate` may get an index or an id that isn't
+in the game. Reading one, as in `s.count(factory.at(99))` or
+`s.entity("card#999")`, throws, and the engine turns that into a rejection.
+You don't need to check that a zone or an entity exists first.
+
+If the args are ones your own `enumerate` lists, the error is thrown as usual:
+that's a bug in the rules, not a bad input.
+
+The engine doesn't check that args have the right **shape**. On a server,
+check that before calling `apply`; see
+[Running on a server](/board-game-toolkit/guides/server/).
+
+## When the types go wrong
+
+If `args` has the wrong type, look at `enumerate` first; hover it to see what
+it returns.
+
+- **`args` is `void`.** The arrow function has braces but returns nothing:
+  `.map((c) => { id: c.id })` is a function body with a label in it. Wrap the
+  object in parentheses: `.map((c) => ({ id: c.id }))`.
+- **"No overload matches this call".** `action` has two forms, with args and
+  without, and TypeScript reports both. Read the error under **Overload 1**.
+  Often `validate` returns a `boolean`: it must return `true` or a reason, so
+  write `ok || "Why not"` rather than `ok`.
+- **A name is typed as `string`.** `[{ color: "red" }]` widens. List the names
+  from an `as const` array, as Crazy Eights does with `COLORS`.
+
+## See also
+
+- [Building the UI](/board-game-toolkit/guides/react-ui/): from a legal input
+  to a button.
+- [prompt](/board-game-toolkit/reference/flow/prompt/): which actions a
+  player is offered.
+- [Bots](/board-game-toolkit/guides/bots/): they play what `enumerate` lists.
