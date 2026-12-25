@@ -48,9 +48,9 @@ filtering per player is the same visibility check views use.
 
 `replay(view, events)` folds a player's events onto their old view, and gives
 exactly their new view. The same works on a whole state with the unfiltered
-events. That's how a host animates: it plays a player's events back one at a
+events. That's how a screen animates: it plays a player's events back one at a
 time, so the screen moves through every step, and when playback ends it's at
-the committed state.
+the new state.
 
 `fuzz` checks this on every input of every game: the events replay to the new
 state, and each player's share replays to their new view. A missing event
@@ -58,8 +58,8 @@ fails it.
 
 ## Events in a UI
 
-With React, `useGameEvent(g, "moved", handler)` runs the handler as each
+With React, `useGameEvent(seat, "moved", handler)` runs the handler as each
 `moved` event plays back, and waits for a promise it returns, so an
-animation can finish before the next event. `useGameEffect(g, effect,
+animation can finish before the next event. `useGameEffect(seat, effect,
 handler)` does the same for one effect, with its data typed. See
 [Animating events](/board-game-toolkit/guides/animating-events/).

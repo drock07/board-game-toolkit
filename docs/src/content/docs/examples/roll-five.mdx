@@ -50,7 +50,7 @@ holding a die would change nothing, so it isn't legal.
 
 <Source file="games/roll-five/game.ts" region="hold" />
 
-**The UI reads the same counts.** `turnNode.shown(g.view)` gives the page the
+**The UI reads the same counts.** `turnNode.shown(seat.view)` gives the page the
 roll count for "Roll 2/3". It's `undefined` between games, when no turn is
 running. See [What nodes show](/board-game-toolkit/reference/flow/shown/).
 

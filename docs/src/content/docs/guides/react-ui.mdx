@@ -7,35 +7,51 @@ sidebar:
 
 import Source from "../../../components/Source.astro";
 
-`useGame` gives a React component everything it needs to show a game and play
-it. You render `g.view`, and turn `g.legal` into things to click.
+A game on screen has two parts. A **table** runs the game: it holds the state,
+applies moves and plays the bots. A **screen** shows it. You make both outside
+React, and hooks read them:
 
-## One host, one screen
+<Source file="snippets/HotSeat.tsx" region="setup" />
 
-A host runs the game for one screen, and its **viewer** is the person looking
-at it. Three parts of the result are about people, and they differ:
+- **`new GameTable(game, { players })`** starts a game. A bare id is a person;
+  `{ id, controller }` is a [bot](/board-game-toolkit/guides/bots/).
+- **`GameScreen.connect(table)`** opens a screen on it. The table can also be
+  on a [server](/board-game-toolkit/guides/server/), and the components below
+  don't change.
 
-| Field      | What it is                                                              |
-| ---------- | ----------------------------------------------------------------------- |
-| `g.viewer` | Whose view is showing. The first human seat, unless you choose another. |
-| `g.actors` | Everyone who may act now, whether or not they're the viewer.            |
-| `g.legal`  | What the **viewer** may do now. Empty when it's someone else's turn.    |
+Make them at the top of a module for one game that lasts as long as the page,
+or in `useState(() => …)` for a new game each time a component mounts. Start
+the game over with `table.restart()`.
 
-The viewer doesn't follow the turn. In a game against bots that's what you
-want: you keep seeing your own hand while they play. To share a screen, see
-[Hot seat](#hot-seat).
+## Seats
+
+A screen has **seats**: every player's, and `"spectator"`, who sees only
+what's public. `useSeat(screen, player)` gives you one:
+
+| Field         | What it is                                                        |
+| ------------- | ----------------------------------------------------------------- |
+| `seat.view`   | The game as this player may see it.                               |
+| `seat.legal`  | What this player may do now. Empty when it's someone else's turn. |
+| `seat.submit` | Plays an input. Resolves with why it was rejected, if it was.     |
+| `seat.log`    | The events this player has seen.                                  |
+
+Use it for as many seats at once as you like: a component for each hand, and
+another for the public board. They all move through the game together.
+
+`useScreen(screen)` has what isn't any one seat's: `actors` (everyone who may
+act now), `playing`, `players`, and the `status` of an online game.
 
 While events play back, `actors` and `legal` are both empty, so nobody can act
 on a state they haven't seen yet.
 
 ## From a legal input to a click
 
-`g.legal` has one input for each move the viewer could make, ready to submit.
+`seat.legal` has one input for each move the player could make, ready to submit.
 On a Tic-Tac-Toe board with two empty cells it has two, like
 `{ player: "p1", action: "placeMark", args: { index: 4 } }`.
 
 So for each thing on the board, look for the input that uses it. An action's
-`is` narrows `g.legal` to that action, which types `args`:
+`is` narrows `seat.legal` to that action, which types `args`:
 
 <Source file="snippets/Board.tsx" region="legal" />
 
@@ -47,59 +63,57 @@ click submits it. The same test can highlight it.
 - **You don't repeat the rules.** If the cell can't be played, there's no
   input.
 - **`submit` returns a reason** if the input was rejected, and `undefined` if
-  it was played. An input from `g.legal` is only rejected if the game has
+  it was played. An input from `seat.legal` is only rejected if the game has
   moved on since.
 - **For a move that isn't listed**, build it. Blackjack's `enumerate` offers a
   few bets, so a box for any amount would submit
-  `placeBet.by(g.viewer, { amount })` and show the reason if it's rejected.
+  `placeBet.by(seat.viewer, { amount })` and show the reason if it's rejected.
 
 ## Reading zones from a view
 
 A view has the same reads as rules code:
 
-| In rules                   | In a UI                              |
-| -------------------------- | ------------------------------------ |
-| `s.vars`                   | `g.view.vars`                        |
-| `s.entities(zone)`         | `viewEntities(g.view, zone)`         |
-| `s.zones(family, player?)` | `viewZones(g.view, family, player?)` |
+| In rules                   | In a UI                                 |
+| -------------------------- | --------------------------------------- |
+| `s.vars`                   | `seat.view.vars`                        |
+| `s.entities(zone)`         | `viewEntities(seat.view, zone)`         |
+| `s.zones(family, player?)` | `viewZones(seat.view, family, player?)` |
 
 `viewZones` lists a family's instances, so a page doesn't repeat how many
 there are:
 
 <Source file="snippets/boards.ts" region="view" />
 
-`viewEntities` may return placeholders for entities the viewer can't see.
+`viewEntities` may return placeholders for entities the player can't see.
 Filtering with the entity type's `is` keeps only the visible ones, and types
 their props. Use an entity's `ref` as its React key, since a placeholder has
 one too.
 
 ## Hot seat
 
-To pass one screen around, move the viewer to the next person when the current
-one has nothing left to do. This finds them:
+To pass one screen around, keep whose turn it is to hold it in state, and show
+that seat. When the holder has nothing left to do, this finds who's next:
 
 <Source file="snippets/HotSeat.tsx" region="next" />
 
-- **`g.actors` may include bots**, which answer for themselves, so they're
+- **`actors` may include bots**, which answer for themselves, so they're
   left out.
-- **During playback `g.actors` is empty**, so there's no next seat, and the
-  viewer stays put until the move has played out.
+- **During playback `actors` is empty**, so there's no next player, and the
+  screen stays put until the move has played out.
 - **When several people may act at once**, as in
   [`everyone`](/board-game-toolkit/reference/flow/everyone/), the screen goes
   to each in turn.
 
 If players have hidden hands, don't switch straight over: the next player's
-hand would show to whoever is still looking. Cover the table until they take
-the screen:
+hand would show to whoever is still looking. Cover the hand until they take
+the screen. The public table is a spectator's seat, so it can stay up:
 
 <Source file="snippets/HotSeat.tsx" region="pass" />
 
-If nothing is hidden, follow the turn with no cover:
+If nothing is hidden, follow the turn with no cover, and show
+`useSeat(screen, useTurnHolder(screen))`:
 
 <Source file="snippets/HotSeat.tsx" region="follow" />
-
-`setViewer` clears `g.log`, because the events in it were the last viewer's.
-If you show a history of the game, keep what's public in the vars.
 
 ## See also
 

@@ -82,12 +82,15 @@ the same animations play them back:
 Show each player's share with `viewEvents(game, events, player)`, as in
 live play. See [Events](/board-game-toolkit/concepts/events/).
 
-## With the React host
+## With a table
 
-`useGame` starts a game from a seed, and `restart(seed?)` starts it over. To
-put a logged game back on screen, start from the log's seed and submit its
-inputs in order; their events play back like any others. The host's own
-`log` is the viewer's events, for showing what happened, not the inputs.
+`new GameTable(game, { state })` carries on from a loaded save. Save as the
+game goes with `table.subscribe(() => save(game, table.state))`; the
+[server guide](/board-game-toolkit/guides/server/#saving) has a full example.
+
+A table also keeps its game's log: `table.seed` and `table.inputs`. To put a
+logged game back on screen, start a table from the log's seed and `submit` its
+inputs in order; their events play back like any others.
 
 ## See also
 

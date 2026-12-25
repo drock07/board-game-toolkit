@@ -98,17 +98,21 @@ events replay to exactly the new state and every player's view.
 
 ## 6. Put it on screen
 
-`useGame` runs the game for a React component: it gives you the viewer's
-`view`, who may act, their `legal` inputs, and `submit`. A seat can be played
-by a bot, here the engine's `randomBot`.
+A `GameTable` runs the game, and a `GameScreen` shows it. A seat can be played
+by a bot, here the engine's `randomBot`:
+
+<Source file="snippets/Board.tsx" region="setup" />
+
+In a component, `useSeat` gives you one player's `view`, their `legal` inputs
+and `submit`, and `useScreen` says who may act:
 
 <Source file="snippets/Board.tsx" region="board" />
 
-- **`g.view.vars`** is what you render. Views hide what the viewer can't see;
+- **`you.view.vars`** is what you render. Views hide what a player can't see;
   Tic-Tac-Toe has nothing hidden.
-- **`g.legal`** drives the buttons: a cell is clickable only if placing a mark
+- **`you.legal`** drives the buttons: a cell is clickable only if placing a mark
   there is a legal input. Submitting it plays it.
-- **`g.actors`** says who the game is waiting on.
+- **`actors`** says who the game is waiting on.
 
 The [example's UI](/board-game-toolkit/examples/tic-tac-toe/) adds animation
 and a minimax bot that never loses.

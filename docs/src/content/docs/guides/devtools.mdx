@@ -15,12 +15,14 @@ answer it while you play: `FlowGraph` and `FiberInspector`.
 
 ## Add them to a game
 
-Both take the game and a state. Give them `g.state`, the committed state:
+Both take the game and a state. `useTableState(table)` gives a component the
+table's full state, and renders again when it changes:
 
 <Source file="snippets/devtools.tsx" region="debug" />
 
-Use `g.state`, not `g.view`. A view leaves out the flow's frames, which is
-what these components draw. They're for development; render the game itself
+Use the state, not a seat's view. A view leaves out the flow's frames, which is
+what these components draw. A screen on an online game never gets the state, so
+they work only where the table is. They're for development; render the game itself
 from the view.
 
 ## FlowGraph
