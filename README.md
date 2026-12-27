@@ -1,8 +1,9 @@
 # Board Game Toolkit
 
-A TypeScript toolkit for building board games. A game's flow (phases, rounds,
-turns, decisions) is a JSON-serializable spec interpreted by a pure,
-deterministic engine: `apply(game, state, input) → { state, events, prompts }`.
+A TypeScript toolkit for building board games. You write the rules as typed
+actions and a flow of rounds, turns and prompts. A pure, deterministic engine
+runs them, and React hooks put the game on screen, with bots, hidden information
+and animation.
 
 **[Documentation and live examples](https://drock07.github.io/board-game-toolkit/)**
 
@@ -12,8 +13,8 @@ deterministic engine: `apply(game, state, input) → { state, events, prompts }`
 
 | Package                                                | Description                                    |
 | ------------------------------------------------------ | ---------------------------------------------- |
-| [@drock07/board-game-toolkit-engine](packages/engine/) | State model, ops, seeded RNG, flow interpreter |
-| [@drock07/board-game-toolkit-react](packages/react/)   | React hooks, event playback, devtools          |
+| [@drock07/board-game-toolkit-engine](packages/engine/) | Rules, flow, views, saves, bots and test tools |
+| [@drock07/board-game-toolkit-react](packages/react/)   | React hooks, animated playback, devtools       |
 
 ## Development
 
