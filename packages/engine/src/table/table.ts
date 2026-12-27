@@ -109,6 +109,8 @@ interface Connection<V, I> {
   sent: number;
   played: number;
   waitFor: boolean | undefined;
+  /** Nothing is showing it, so nothing waits for it until it plays again. */
+  paused: boolean;
   /** It took too long, so nothing waits for it until it catches up. */
   late: boolean;
   /** Runs while something waits for it, and makes it late. */
@@ -318,6 +320,7 @@ export class GameTable<V, Actions> {
       sent: 0,
       played: -1,
       waitFor: opts.waitFor,
+      paused: false,
       late: false,
     };
     if (!this._state && wants !== "all") {
@@ -387,7 +390,12 @@ export class GameTable<V, Actions> {
   /** Handles what a screen sent, which may be anything. */
   private receive(c: Connection<V, InputOf<Actions>>, message: unknown) {
     if (!isRecord(message)) return;
+    if (message.type === "paused") {
+      c.paused = true;
+      this.advance();
+    }
     if (message.type === "played" && Number.isInteger(message.part)) {
+      c.paused = false;
       c.played = Math.max(c.played, Math.min(message.part as number, c.sent));
       if (c.played >= c.sent) {
         c.late = false;
@@ -622,10 +630,13 @@ export class GameTable<V, Actions> {
 
   /**
    * The screens that count: those with a player's seat, unless `waitFor`
-   * says otherwise, or whoever is watching when there are none.
+   * says otherwise, or whoever is watching when there are none. A paused
+   * screen never counts.
    */
   private counted() {
-    const all = [...this.connections].filter((c) => c.waitFor !== false);
+    const all = [...this.connections].filter(
+      (c) => c.waitFor !== false && !c.paused,
+    );
     const main = all.filter(
       (c) => c.waitFor ?? c.seats.some((s) => s !== "spectator"),
     );
@@ -692,7 +703,7 @@ export class GameTable<V, Actions> {
     c.timer = undefined;
   }
 
-  /** With no screens at all, the bots rest. */
+  /** With no screens at all, or only paused ones, the bots rest. */
   private botsMayMove() {
     return !this.hold && this.counted().length > 0 && !this.behind().length;
   }

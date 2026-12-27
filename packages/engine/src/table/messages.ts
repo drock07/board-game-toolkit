@@ -49,7 +49,9 @@ export type TableMessage<V = unknown, I = unknown> =
 export type ScreenMessage<I = unknown> =
   | { type: "submit"; id: number; input: I }
   /** The screen has finished showing everything up to `part`. */
-  | { type: "played"; part: number };
+  | { type: "played"; part: number }
+  /** Nothing is showing the screen, so don't wait for it until its next `played`. */
+  | { type: "paused" };
 
 /**
  * A standard WebSocket, as far as a table or screen uses one: a browser's,

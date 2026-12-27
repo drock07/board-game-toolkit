@@ -110,7 +110,8 @@ which starts on every screen together.
   that's behind. Without it, one background tab or dead connection can hold
   the game up for good. After the timeout the game goes on without that
   screen, and waits for it again once it has caught up.
-- **A closed connection** isn't waited for.
+- **A closed connection** isn't waited for, nor is a screen that no component is
+  using. That one catches up when it's shown again.
 - **Someone only watching** isn't either. For a shared display, like a TV, that
   should be, connect it with `{ seats: ["spectator"], waitFor: true }`.
 - **To say who everyone is waiting for**, show `waitingFor` from `useScreen`.

@@ -2,7 +2,7 @@
 import { viewEntities } from "@drock07/board-game-toolkit-engine";
 import { GameTable } from "@drock07/board-game-toolkit-engine/table";
 import { act, renderHook } from "@testing-library/react";
-import { createElement, StrictMode } from "react";
+import { createElement, StrictMode, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import {
@@ -13,7 +13,7 @@ import {
   useTableState,
 } from "../hooks.js";
 import { GameScreen } from "../screen.js";
-import { drawGame, drew, hand } from "./games.js";
+import { atOnceGame, drawGame, drew, hand } from "./games.js";
 
 const open = () => {
   const table = new GameTable(drawGame, { players: ["p1", "p2"], seed: "s" });
@@ -57,6 +57,51 @@ test("hooks show a seat and play its events, in StrictMode too", async () => {
   expect(viewEntities(seat.view, hand.of("p1"))).toHaveLength(2);
   expect([playing, actors, state.inputs]).toEqual([false, ["p2"], 1]);
   expect(seat.log.map((e) => e.type)).toEqual(["moved", "effect", "flow"]);
+});
+
+/** Connects inside the component, to a table from outside it. */
+const useOwnScreen = <V, A>(table: GameTable<V, A>) => {
+  const [screen] = useState(() => GameScreen.connect(table));
+  return useScreen(screen);
+};
+const settle = () => act(() => new Promise<void>((r) => setTimeout(r, 20)));
+
+test.each([
+  ["StrictMode's extra screen", true],
+  ["an unmounted component's screen", false],
+])("%s doesn't stop the bots", async (_, strict) => {
+  const table = new GameTable(drawGame, {
+    players: ["p1", { id: "p2", controller: (legal) => legal[0]! }],
+    seed: "s",
+    botDelay: 0,
+  });
+  if (strict) renderHook(() => useOwnScreen(table), { wrapper: StrictMode });
+  else {
+    const first = renderHook(() => useOwnScreen(table));
+    await settle();
+    first.unmount();
+    renderHook(() => useOwnScreen(table));
+  }
+  await settle();
+  table.submit(drawGame.action("draw").by("p1"));
+  await settle();
+  expect(table.inputs).toHaveLength(2);
+});
+
+test("StrictMode's extra screen doesn't hold back a shared result", async () => {
+  const table = new GameTable(atOnceGame, { players: ["a", "b"] });
+  const { result } = renderHook(() => useOwnScreen(table), {
+    wrapper: StrictMode,
+  });
+  await settle();
+  const stop = atOnceGame.action("stop");
+  table.submit(stop.by("a"));
+  table.submit(stop.by("b"));
+  await settle();
+  expect(table.state.status).toBe("finished");
+  expect(result.current).toMatchObject({ playing: false, waitingFor: [] });
+  // Nothing is held: the next refusal is the game's own
+  expect(table.submit(stop.by("a"))).not.toMatch(/^Waiting for/);
 });
 
 test("passing another player shows that seat, and listens as it", async () => {

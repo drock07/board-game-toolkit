@@ -421,6 +421,36 @@ test("waitFor chooses which screens count", () => {
   expect(table.submit(quiet.by("b"))).toBeUndefined();
 });
 
+test("a paused screen isn't waited for until it plays again", async () => {
+  const table = new GameTable(syncGame, {
+    players: ["a", "b", { id: "c", controller: (l) => l.find(quiet.is)! }],
+    botDelay: 10,
+  });
+  const a = join(table, { player: "a" }, slow);
+  const b = join(table, { player: "b" }, slow);
+  [a, b].forEach(caughtUp);
+  table.submit(go.by("a"));
+  caughtUp(a);
+  expect(a.last("holding").for).toEqual(["b"]);
+  // Pausing lets go of what was held for it
+  b.say({ type: "paused" });
+  caughtUp(a);
+  caughtUp(a);
+  expect(table.submit(quiet.by("b"))).toBeUndefined();
+  // With every screen paused, the bot rests
+  a.say({ type: "paused" });
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(table.inputs).toHaveLength(2);
+  caughtUp(a);
+  await vi.advanceTimersByTimeAsync(10);
+  expect(table.inputs).toHaveLength(3);
+  // Back again, so it's waited for
+  caughtUp(b);
+  table.submit(go.by("a"));
+  caughtUp(a);
+  expect(a.last("holding").for).toEqual(["b"]);
+});
+
 test("a round inside one player's own flow doesn't hold the others", () => {
   const c = define<{ n: number }>().withNodes(defaultNodes);
   const ok = c.action("ok", { execute: (tx) => void tx.vars.n++ });
