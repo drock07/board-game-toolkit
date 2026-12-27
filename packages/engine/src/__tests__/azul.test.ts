@@ -1,10 +1,11 @@
 import { assert, test } from "vitest";
+import { allMoves } from "../generate.js";
 import type { State } from "../index.js";
 import {
   current,
   define,
+  describeMoves,
   init,
-  legalInputs,
   type GameInput,
 } from "../index.js";
 import { applyOrThrow, fuzz, randomBot } from "../testing/index.js";
@@ -58,7 +59,7 @@ test("init: five factories of four tiles for two players, lines and walls per pl
       assert.deepEqual(s.zones[wall.of(p, r).id], []);
     }
   assert.strictEqual(current(azul, s), "ann");
-  const legal = legalInputs(azul, s).filter(draft.is);
+  const legal = allMoves(describeMoves(azul, s)).filter(draft.is);
   assert.ok(legal.length > 0);
   assert.ok(
     legal.every((i) => i.args.from.id !== center.id),
@@ -69,7 +70,7 @@ test("init: five factories of four tiles for two players, lines and walls per pl
 
 test("drafting from a factory moves the rest to the center; the first center draft takes the marker", () => {
   let s = init(azul, { players, seed: "a" });
-  const pick = legalInputs(azul, s)
+  const pick = allMoves(describeMoves(azul, s))
     .filter(draft.is)
     .find((i) => i.args.to === 0)!;
   const before = s.zones[pick.args.from.id]!.length;
@@ -86,7 +87,7 @@ test("drafting from a factory moves the rest to the center; the first center dra
   assert.strictEqual(s.vars.marker, "center");
   assert.strictEqual(current(azul, s), "bob");
   // bob drafts from the center and takes the marker
-  const fromCenter = legalInputs(azul, s)
+  const fromCenter = allMoves(describeMoves(azul, s))
     .filter(draft.is)
     .find((i) => i.args.from.id === center.id);
   if (fromCenter) {
@@ -95,7 +96,7 @@ test("drafting from a factory moves the rest to the center; the first center dra
     assert.strictEqual(current(azul, s), "ann");
     // row 0 is full for ann, so no draft offers it
     assert.ok(
-      legalInputs(azul, s)
+      allMoves(describeMoves(azul, s))
         .filter(draft.is)
         .every((i) => i.args.to !== 0),
     );
@@ -124,7 +125,7 @@ test("a round ends with wall tiling, scoring, and the marker's holder starting n
   for (;;) {
     const before = pass(s);
     if (s.vars.marker !== "center") marker = s.vars.marker;
-    s = applyOrThrow(azul, s, bot(legalInputs(azul, s)));
+    s = applyOrThrow(azul, s, bot({ moves: describeMoves(azul, s) }));
     if (s.status !== "running" || pass(s) < before) break;
   }
   assert.strictEqual(s.status, "running", "the seed reaches round 2");
@@ -212,7 +213,7 @@ test("fuzz: random play never breaks an invariant", () => {
 
 test("an input's args match the enumerated ones whatever their key order", () => {
   const s = init(azul, { players: ["ann", "bob"], seed: "keys" });
-  const legal = legalInputs(azul, s).filter(draft.is)[0]!;
+  const legal = allMoves(describeMoves(azul, s)).filter(draft.is)[0]!;
   const { from, color, to } = legal.args;
   // Same args, keys in another order, as a host might send them
   const reordered = { ...legal, args: { to, color, from } };

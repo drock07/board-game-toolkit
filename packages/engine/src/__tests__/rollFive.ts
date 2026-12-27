@@ -137,14 +137,14 @@ export const rollFive = rules({
           },
         }),
         action("hold", {
-          enumerate: (s) => s.entities(dice).map((d) => ({ die: d.id })),
+          legal: (s) => s.entities(dice).map((d) => ({ die: d.id })),
           execute: (tx, { die: id }) => {
             const d = tx.entity(id);
             if (die.is(d)) tx.update(d, { held: !d.props.held });
           },
         }),
         action("score", {
-          enumerate: (s, actor) =>
+          legal: (s, actor) =>
             CATEGORIES.filter((c) => s.vars.scores[actor]![c] === null).map(
               (category) => ({ category }),
             ),

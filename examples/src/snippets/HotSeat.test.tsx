@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { randomBot } from "@drock07/board-game-toolkit-engine";
+import { allMoves } from "@drock07/board-game-toolkit-engine/generate";
 import { GameTable } from "@drock07/board-game-toolkit-engine/table";
 import { GameScreen, useSeat } from "@drock07/board-game-toolkit-react";
 import {
@@ -52,15 +53,17 @@ test("useTurnHolder follows the turn, and never to a bot", async () => {
   for (let i = 0; i < 4; i++) {
     const mover = seat.current.player;
     await act(async () => {
-      await seat.current.submit(seat.current.legal.find(placeMark.is)!);
+      await seat.current.submit(
+        allMoves(seat.current.moves).find(placeMark.is)!,
+      );
     });
     await waitFor(() => expect(seat.current.player).not.toBe(mover));
   }
 
   const solo = follow({ id: "p2", controller: bot });
-  await waitFor(() => expect(solo.current.legal.length).toBeGreaterThan(0));
+  await waitFor(() => expect(solo.current.moves.length).toBeGreaterThan(0));
   await act(async () => {
-    await solo.current.submit(solo.current.legal.find(placeMark.is)!);
+    await solo.current.submit(allMoves(solo.current.moves).find(placeMark.is)!);
   });
   expect(solo.current.player).toBe("p1");
 });

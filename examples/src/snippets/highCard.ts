@@ -49,9 +49,8 @@ export const roundWon = effect<{ winner: PlayerId; rank: number }>("roundWon", {
 
 // #region actions
 export const playCard = action("playCard", {
-  // The only arg is which card; enumerate lists every legal choice
-  enumerate: (s, actor) =>
-    s.entities(hand.of(actor)).map((c) => ({ id: c.id })),
+  // The only arg is which card; legal lists every legal choice
+  legal: (s, actor) => s.entities(hand.of(actor)).map((c) => ({ id: c.id })),
   execute(tx, { id }, actor) {
     const mine = tx.entities(hand.of(actor)).find((c) => c.id === id)!;
     tx.move(id, table);

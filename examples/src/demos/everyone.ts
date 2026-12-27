@@ -12,7 +12,7 @@ const { rules, action, loop, seq, step, everyone } =
 
 // #region game
 const pick = action("pick", {
-  enumerate: () => [1, 2, 3].map((n) => ({ n })),
+  legal: () => [1, 2, 3].map((n) => ({ n })),
   execute: (tx, { n }, actor) => void (tx.vars.picks[actor] = n),
 });
 

@@ -7,7 +7,7 @@ const { rules, action, loop, seq, step, turns, prompt } = define<{
 }>().withNodes(defaultNodes);
 
 const add = action("add", {
-  enumerate: () => [{ n: 1 }, { n: 2 }, { n: 3 }],
+  legal: () => [{ n: 1 }, { n: 2 }, { n: 3 }],
   execute: (tx, { n }) => void (tx.vars.pot += n),
 });
 

@@ -1,6 +1,6 @@
 // The typed authoring layer: readers and transactions, actions, authored
 // nodes, games, the node-builder registry, abilities and `Core`.
-import type { ArgsOf, Ranged, RangedInput } from "../ranges.js";
+import type { ArgsOf } from "../describe.js";
 import type {
   AbilityNode,
   ActionImpl,
@@ -38,7 +38,7 @@ export interface Input<N extends string, A> {
   player: PlayerId;
   /** The action's name. */
   action: N;
-  /** What `enumerate` lists one of. Undefined for an action without args. */
+  /** What `legal` lists one of. Undefined for an action without args. */
   args: A;
 }
 
@@ -46,11 +46,8 @@ type By<N extends string, A> = [A] extends [void]
   ? (player: PlayerId) => Input<N, void>
   : (player: PlayerId, args: A) => Input<N, A>;
 
-/**
- * A named action. Get one back from a game with `game.action(name)`. `P` is
- * what `enumerate` lists, which differs from the args `A` where it has ranges.
- */
-export interface Action<V, N extends string, A, P = A> {
+/** A named action. Get one back from a game with `game.action(name)`. */
+export interface Action<V, N extends string, A> {
   readonly name: N;
   /** The input that plays this action, by `player`. */
   readonly by: By<N, A>;
@@ -58,16 +55,9 @@ export interface Action<V, N extends string, A, P = A> {
    * Narrows an input to this action, so its args are typed.
    *
    * @example
-   * seat.legal.filter(placeMark.is).find((i) => i.args.index === 4);
+   * allMoves(moves).filter(placeMark.is).map((i) => i.args.index);
    */
   readonly is: (input: { action: string }) => input is Input<N, A>;
-  /**
-   * Narrows a move from `seat.ranges` to this action, so its ranges are typed.
-   *
-   * @example
-   * seat.ranges.find(placeBet.isRanged)?.args.amount.max;
-   */
-  readonly isRanged: (input: RangedInput) => input is RangedInput<N, Ranged<P>>;
   readonly impl: ActionImpl<V>;
   readonly __vars?: V;
 }
@@ -84,32 +74,34 @@ export interface PlainActionDef<V> {
 }
 
 /**
- * An action with args. `V` is your vars, and `P` whatever `enumerate` returns
+ * An action with args. `V` is your vars, and `P` whatever `legal` returns
  * an array of. The args are the same shape, with a number for each `range`.
  */
 export interface ActionDef<V, P> {
   /**
    * Lists the legal moves: exactly the args the player may pass now, one
-   * element per move. An input is legal when its args equal one of them, and
-   * bots, `fuzz` and `legalInputs` find moves here.
+   * element per move. An input is legal when its args equal one of them. The
+   * list is sent to the player's screen, which asks it what to offer.
    *
    * Its return type is also the type of `args` in `execute` and `by`. The
    * shape is yours, but an input is sent and saved, so keep it to small JSON:
    * indexes, ids and names, not entities.
    *
-   * For a number with too many values to list, make the field a `range`.
+   * A field may be a choice instead of one value: `oneOf` a list, or any
+   * whole number in a `range`. Each choice is independent of the others in
+   * its element, so give args that depend on each other separate elements.
    *
    * @param s - The game as it is now, read-only.
    * @param actor - The player who would act.
    *
    * @example
-   * enumerate: (s, actor) => s.entities(hand.of(actor)).map((c) => ({ id: c.id })),
+   * legal: (s, actor) => s.entities(hand.of(actor)).map((c) => ({ id: c.id })),
    *
    * @example
-   * enumerate: (s) => [{ amount: range(1, s.vars.bankroll) }],
+   * legal: (s) => [{ amount: range(1, s.vars.bankroll) }],
    */
-  enumerate(s: Reader<V>, actor: PlayerId): P[];
-  /** Only for an action without args. Here, `enumerate` decides what's legal. */
+  legal(s: Reader<V>, actor: PlayerId): P[];
+  /** Only for an action without args. Here, `legal` decides what's legal. */
   validate?: never;
   /**
    * Changes the state through `tx`, once the input is known to be legal.
@@ -197,9 +189,7 @@ type NameOf<Actions> = Actions extends { name: infer N extends string }
  * | { player: string; action: "again"; args: void }
  */
 export type InputOf<Actions> =
-  Actions extends Action<infer _V, infer N, infer A, infer _P>
-    ? Input<N, A>
-    : never;
+  Actions extends Action<infer _V, infer N, infer A> ? Input<N, A> : never;
 /** Any input of a game: `GameInput<typeof ticTacToe>`. See `InputOf`. */
 export type GameInput<G> =
   G extends Game<infer _V, infer Actions> ? InputOf<Actions> : never;
@@ -299,24 +289,24 @@ export interface Ability<V, A> {
 export interface Core<V> {
   readonly __vars?: V;
   // The args overload must come first: overload resolution skips lambdas on
-  // its first pass, so a def with `enumerate` would otherwise match the plain
+  // its first pass, so a def with `legal` would otherwise match the plain
   // overload and have `execute`'s parameters fixed as (tx, actor).
   readonly action: {
     /**
-     * Something a player can do, with args typed by what `enumerate` returns.
+     * Something a player can do, with args typed by what `legal` returns.
      * If a def matches no overload, the error under "Overload 1" is the one
      * that names the problem.
      *
      * @example
      * const playCard = action("playCard", {
-     *   enumerate: (s, actor) => s.entities(hand.of(actor)).map((c) => ({ id: c.id })),
+     *   legal: (s, actor) => s.entities(hand.of(actor)).map((c) => ({ id: c.id })),
      *   execute: (tx, { id }) => tx.move(id, table),
      * });
      */
     <N extends string, P>(
       name: N,
       def: ActionDef<V, P>,
-    ): Action<V, N, ArgsOf<P>, P>;
+    ): Action<V, N, ArgsOf<P>>;
     /** Something a player can do, without args: `action("pass", { execute: () => {} })`. */
     <N extends string>(name: N, def: PlainActionDef<V>): Action<V, N, void>;
   };

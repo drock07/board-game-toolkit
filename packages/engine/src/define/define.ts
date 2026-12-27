@@ -71,15 +71,15 @@ export function define<V>(box: { zones?: AnyZone[] } = {}): Core<V> {
     name: N,
     def: PlainActionDef<V> | ActionDef<V, A>,
   ): Action<V, N, A | void> {
-    if ("enumerate" in def && def.validate)
+    if ("legal" in def && def.validate)
       throw new GameDefinitionError(
-        `"${name}" has both an enumerate and a validate: have enumerate list only the legal moves, with a range for a number that has too many`,
+        `"${name}" has both a legal and a validate: have legal list only the legal moves, with a range for a number that has too many`,
       );
     const impl: ActionImpl<V> =
-      "enumerate" in def
+      "legal" in def
         ? def
         : {
-            enumerate: () => [undefined],
+            legal: () => [undefined],
             execute: (tx, _args, actor) => def.execute(tx, actor),
             ...(def.validate && {
               validate: (s, actor) => def.validate!(s, actor),
@@ -90,7 +90,6 @@ export function define<V>(box: { zones?: AnyZone[] } = {}): Core<V> {
       name,
       by: by as never,
       is: (input): input is Input<N, A | void> => input.action === name,
-      isRanged: ((input: { action: string }) => input.action === name) as never,
       impl,
     };
   }

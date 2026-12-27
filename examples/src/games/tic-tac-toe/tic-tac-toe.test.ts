@@ -1,13 +1,14 @@
 import {
   actors,
   apply,
+  describeMoves,
   init,
-  legalInputs,
   randomBot,
   replayInputs,
   view,
   type State,
 } from "@drock07/board-game-toolkit-engine";
+import { allMoves } from "@drock07/board-game-toolkit-engine/generate";
 import {
   applyOrThrow,
   hashState,
@@ -50,10 +51,10 @@ describe("tic-tac-toe", () => {
     const s = play("a", [4]);
     const me = mover(s);
     const idle = me === "p1" ? "p2" : "p1";
-    expect(legalInputs(ticTacToe, s, me).map((i) => i.args)).toEqual(
-      [0, 1, 2, 3, 5, 6, 7, 8].map((index) => ({ index })),
-    );
-    expect(legalInputs(ticTacToe, s, idle)).toEqual([]);
+    expect(
+      allMoves(describeMoves(ticTacToe, s, me)).map((i) => i.args),
+    ).toEqual([0, 1, 2, 3, 5, 6, 7, 8].map((index) => ({ index })));
+    expect(allMoves(describeMoves(ticTacToe, s, idle))).toEqual([]);
     expect(apply(ticTacToe, s, placeMark.by(me, { index: 4 }))).toEqual({
       ok: false,
       reason: "That move isn't available",
@@ -83,7 +84,9 @@ describe("tic-tac-toe", () => {
     });
     s = applyOrThrow(ticTacToe, s, again.by("p1"));
     expect(s.vars.marks.every((m) => m === null)).toBe(true);
-    expect(legalInputs(ticTacToe, s, mover(s))[0]!.action).toBe("placeMark");
+    expect(allMoves(describeMoves(ticTacToe, s, mover(s)))[0]!.action).toBe(
+      "placeMark",
+    );
   });
 
   test("minimax never loses: against itself it always ties, and it beats or ties random play", () => {

@@ -93,14 +93,12 @@ function Hand({
       {viewEntities(seat.view, hand.of(player))
         .filter(card.is)
         .map((c) => {
-          const input = seat.legal
-            .filter(playCard.is)
-            .find((i) => i.args.id === c.id);
+          const { id } = c;
           return (
             <button
               key={c.ref}
-              disabled={!input}
-              onClick={() => input && seat.submit(input)}
+              disabled={!seat.can(playCard, { id })}
+              onClick={() => seat.play(playCard, { id })}
             >
               Play {c.props.rank}
             </button>

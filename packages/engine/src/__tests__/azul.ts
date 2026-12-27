@@ -145,7 +145,7 @@ export const azul = rules({
           prompt(
             action("draft", {
               /** Every (source, color, destination) a player could pick. */
-              enumerate: (s, actor) => {
+              legal: (s, actor) => {
                 const sources = [center, ...s.zones(factory)].filter(
                   (z) => s.count(z) > 0,
                 );

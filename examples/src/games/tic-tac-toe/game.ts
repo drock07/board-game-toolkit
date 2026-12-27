@@ -59,7 +59,7 @@ const { rules, action, loop, seq, step, turns, prompt } =
 
 // #region actions
 export const placeMark = action("placeMark", {
-  enumerate: (s) =>
+  legal: (s) =>
     s.vars.marks.flatMap((m, index) => (m === null ? [{ index }] : [])),
   execute(tx, { index }, actor) {
     tx.vars.marks[index] = markOf(tx.players, actor);

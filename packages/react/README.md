@@ -7,7 +7,7 @@ game, a screen plays its events back one at a time so the UI can animate them,
 and hooks read the screen.
 
 ```tsx
-import { randomBot } from "@drock07/board-game-toolkit-engine";
+import { randomBot, viewEntities } from "@drock07/board-game-toolkit-engine";
 import { GameTable } from "@drock07/board-game-toolkit-engine/table";
 import {
   GameScreen,
@@ -25,16 +25,20 @@ function Hand({ player }: { player: string }) {
   // Playback waits for the promise, so each card lands before the next moves
   useGameEvent(seat, "moved", () => new Promise((r) => setTimeout(r, 250)));
 
-  return seat.legal.map((input) => (
-    <button key={JSON.stringify(input)} onClick={() => seat.submit(input)}>
-      {input.action}
+  return viewEntities(seat.view, hand.of(player)).map(({ ref, id }) => (
+    <button
+      key={ref}
+      disabled={!seat.can(playCard, { id })}
+      onClick={() => seat.play(playCard, { id })}
+    >
+      Play
     </button>
   ));
 }
 ```
 
-- **`useSeat(screen, player)`**: one player's `view`, `legal` inputs, `log` and
-  `submit`. Use it for as many players at once as you like, or `"spectator"`.
+- **`useSeat(screen, player)`**: one player's `view` and `log`, `can` to ask what
+  they may do now, and `play` to do it. Use it for as many players at once as you like, or `"spectator"`.
 - **`useScreen(screen)`**: `status`, `players`, `seats`, `actors` and `playing`.
 - **`useGameEvent(seat, type, handler)`** and
   **`useGameEffect(seat, effect, handler)`**: run as the seat's events play

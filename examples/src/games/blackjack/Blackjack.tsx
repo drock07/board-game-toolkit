@@ -88,8 +88,7 @@ export default function Blackjack() {
 
   const { vars } = g.view;
   // What the game waits on, by its prompt's label
-  const label =
-    g.legal.length || g.ranges.length ? g.view.waiting[0]?.label : undefined;
+  const label = g.moves.length ? g.view.waiting[0]?.label : undefined;
   // Zones list the top first; show cards in the order they were dealt
   const player = zoneCards(g.view, playerZone);
   const dealer = zoneCards(g.view, dealerZone);
@@ -108,12 +107,11 @@ export default function Blackjack() {
 
   // #region bets
   // The rules allow any amount in a range; the chips are this page's choice
-  const most = g.ranges.find(game.placeBet.isRanged)?.args.amount.max ?? 0;
+  const most = g.range(game.placeBet, "amount")?.max ?? 0;
   const bets = most ? [...CHIPS.filter((c) => c < most), most] : [];
   // #endregion bets
 
   let actions = null;
-  const go = g.legal.find(game.next.is);
   if (label === "Place a bet") {
     actions = (
       <div className="flex flex-col items-center gap-2">
@@ -122,7 +120,7 @@ export default function Blackjack() {
           {bets.map((amount) => (
             <OptionButton
               key={amount}
-              onClick={() => g.submit(game.placeBet.by(g.viewer, { amount }))}
+              onClick={() => g.play(game.placeBet, { amount })}
             >
               {amount === most ? `All in · $${amount}` : `$${amount}`}
             </OptionButton>
@@ -131,25 +129,26 @@ export default function Blackjack() {
       </div>
     );
   } else if (label === "Hit or stand") {
-    const hit = g.legal.find(game.hit.is);
-    const stand = g.legal.find(game.stand.is);
     actions = (
       <>
         <Button
           variant="primary"
-          disabled={!hit}
-          onClick={() => hit && g.submit(hit)}
+          disabled={!g.can(game.hit)}
+          onClick={() => g.play(game.hit)}
         >
           Hit
         </Button>
-        <Button disabled={!stand} onClick={() => stand && g.submit(stand)}>
+        <Button
+          disabled={!g.can(game.stand)}
+          onClick={() => g.play(game.stand)}
+        >
           Stand
         </Button>
       </>
     );
-  } else if (go) {
+  } else if (g.can(game.next)) {
     actions = (
-      <Button variant="primary" onClick={() => g.submit(go)}>
+      <Button variant="primary" onClick={() => g.play(game.next)}>
         {label ?? "Continue"}
       </Button>
     );

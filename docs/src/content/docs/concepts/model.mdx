@@ -58,7 +58,7 @@ Everything below is written with the core's functions, so it's all typed by
 
 An action is something a player can do.
 
-- **`enumerate(s, actor)`** lists the actor's legal moves, as an array of args:
+- **`legal(s, actor)`** lists the actor's legal moves, as an array of args:
   here, `{ id }` for each card in hand. Anything it doesn't list is rejected.
   The shape is up to you, and it types `args` below. Bots, fuzzing and UIs find
   moves here.
@@ -67,8 +67,8 @@ An action is something a player can do.
 
 `s` is a reader, the game as it is now; [State](/board-game-toolkit/concepts/state/#reading-state)
 lists what it offers. The handle builds typed inputs:
-`playCard.by("ann", { id: "card#3" })`. For how to choose args, and what
-to do about an amount with too many values to list, see
+`playCard.by("ann", { id: "card#3" })`. For how to choose args, and how
+to describe one with many values, see
 [Designing action args](/board-game-toolkit/guides/action-args/).
 
 ## Rules and the flow
@@ -90,7 +90,8 @@ The game is a plain value. You play it with three functions:
 <Source file="snippets/highCard.test.ts" region="play" />
 
 - **`init(game, { players, seed })`** creates the starting state.
-- **`actors`** and **`legalInputs`** say who may act and what they may do.
+- **`actors`** and **`describeMoves`** say who may act and what they may do.
+  `allMoves` makes inputs from the description.
 - **`apply(game, state, input)`** returns `{ ok: true, state, events }`, or
   `{ ok: false, reason }` for an illegal input. It never changes the state it
   was given.
@@ -111,7 +112,7 @@ hover. Each parameter stands for something in your own code:
 | --------- | ------------------------------------- | ------------------ |
 | `V`       | Your vars, from `define<Vars>`.       | `Vars`             |
 | `P`       | An entity's props, from `entity<P>`.  | `{ rank: number }` |
-| `A`       | An action's args, from `enumerate`.   | `{ id: string }`   |
+| `A`       | An action's args, from `legal`.       | `{ id: string }`   |
 | `N`       | An action's name.                     | `"playCard"`       |
 | `Actions` | Every action in the flow, as a union. | `typeof playCard`  |
 

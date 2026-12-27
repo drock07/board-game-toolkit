@@ -1,10 +1,11 @@
 // The quickstart's test samples, run against the Tic-Tac-Toe example.
 import {
   actors,
+  describeMoves,
   init,
-  legalInputs,
   view,
 } from "@drock07/board-game-toolkit-engine";
+import { allMoves } from "@drock07/board-game-toolkit-engine/generate";
 import { applyOrThrow, fuzz } from "@drock07/board-game-toolkit-engine/testing";
 import { expect, test } from "vitest";
 import { placeMark, ticTacToe } from "../games/tic-tac-toe";
@@ -20,7 +21,7 @@ test("playing a few moves", () => {
   // Only the other player may move now, and only into empty cells
   const next = actors(ticTacToe, state)[0]!;
   expect(next).not.toBe(first);
-  expect(legalInputs(ticTacToe, state, next)).toHaveLength(8);
+  expect(allMoves(describeMoves(ticTacToe, state, next))).toHaveLength(8);
   expect(view(ticTacToe, state, next).waiting).toEqual([
     { label: "Place a mark", actors: [next] },
   ]);

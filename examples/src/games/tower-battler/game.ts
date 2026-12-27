@@ -143,7 +143,7 @@ export const enemyAttack = effect("enemyAttack", {
 
 // #region playCard
 export const playCard = action("playCard", {
-  enumerate: (s) =>
+  legal: (s) =>
     s
       .entities(hand)
       .filter((e) => e.props.cost <= s.vars.player.energy)

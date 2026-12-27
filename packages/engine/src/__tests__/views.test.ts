@@ -2,12 +2,13 @@
 // who they wait on) and `shown` (what kinds publish, read through their
 // definitions, never from another player's fiber).
 import { assert, expect, test } from "vitest";
+import { allMoves } from "../generate.js";
 import {
   apply,
   defaultNodes,
   define,
+  describeMoves,
   init,
-  legalInputs,
   loopNode,
   replay,
   turnNode,
@@ -112,7 +113,8 @@ test("rules code reads what kinds show too: an action legal only after two taps"
     ),
   });
   let s = init(game, { players: ["ann"], seed: "x" });
-  const names = () => legalInputs(game, s, "ann").map((i) => i.action);
+  const names = () =>
+    allMoves(describeMoves(game, s, "ann")).map((i) => i.action);
   expect(names()).toEqual(["tap"]);
   s = applyOrThrow(game, s, tap.by("ann"));
   expect(names()).toEqual(["tap"]);
@@ -136,8 +138,8 @@ test("playBots skips a bot seat with nothing to answer in an anyone window", () 
       step((tx) => tx.end()),
     ),
   });
-  const pick: SyncBot<{ by: string }, GameInput<typeof game>> = (legal) =>
-    legal[0]!;
+  const pick: SyncBot<{ by: string }, GameInput<typeof game>> = ({ moves }) =>
+    allMoves(moves)[0]!;
   const { states, inputs } = playBots(game, {
     players: ["ann", "bob"],
     seed: "x",
@@ -158,7 +160,9 @@ test("turns and loop show their counters: whose turn, which turn and round, whic
     s = applyOrThrow(
       rollFive,
       s,
-      legalInputs(rollFive, s, p).find((i) => i.action === "score")!,
+      allMoves(describeMoves(rollFive, s, p)).find(
+        (i) => i.action === "score",
+      )!,
     );
   };
   turnOf("ann");
@@ -215,7 +219,9 @@ test("a waiting node runs on entry: a turn whose until already holds never waits
     ),
   });
   const s = init(game, { players: ["ann"], seed: "x" });
-  expect(legalInputs(game, s, "ann").map((i) => i.action)).toEqual(["after"]);
+  expect(allMoves(describeMoves(game, s, "ann")).map((i) => i.action)).toEqual([
+    "after",
+  ]);
 });
 
 test("turns counts the turns taken, not the seats skipped", () => {

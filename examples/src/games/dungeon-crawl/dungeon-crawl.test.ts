@@ -1,12 +1,13 @@
 import {
   apply,
+  describeMoves,
   init,
-  legalInputs,
   randomBot,
   replayInputs,
   view,
   type State,
 } from "@drock07/board-game-toolkit-engine";
+import { allMoves } from "@drock07/board-game-toolkit-engine/generate";
 import {
   applyOrThrow,
   hashState,
@@ -64,7 +65,9 @@ describe("dungeon crawl", () => {
 
   test("moves are to neighboring rooms only", () => {
     const s = start();
-    expect(legalInputs(dungeonCrawl, s, "p1").filter(move.is)).toHaveLength(2);
+    expect(
+      allMoves(describeMoves(dungeonCrawl, s, "p1")).filter(move.is),
+    ).toHaveLength(2);
     expect(apply(dungeonCrawl, s, move.by("p1", { row: 1, col: 1 }))).toEqual({
       ok: false,
       reason: "That move isn't available",

@@ -48,7 +48,7 @@ const thorns = ability({
 });
 
 const toggle = action("toggle", {
-  enumerate: (s) =>
+  legal: (s) =>
     [...s.entities(hand), ...s.entities(play)].map((c) => ({ id: c.id })),
   execute: (tx, { id }) =>
     void tx.move(id, tx.entity(id).zone === "play" ? hand : play),

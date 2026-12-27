@@ -65,7 +65,7 @@ export const sealedBids = rules({
       seq(
         everyone(
           action("bid", {
-            enumerate: (s, actor) =>
+            legal: (s, actor) =>
               Array.from(
                 { length: (s.vars.coins[actor] ?? 0) + 1 },
                 (_, amount) => ({ amount }),

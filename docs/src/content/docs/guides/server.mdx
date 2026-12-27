@@ -65,7 +65,7 @@ this screen. `useSeat` works once the `status` is `"started"`:
 
 <Source file="snippets/OnlineGame.tsx" region="app" />
 
-`seat.submit` resolves with the reason if the server refuses the move, or
+`seat.play` resolves with the reason if the server refuses the move, or
 with `"Disconnected"` if the connection is lost.
 
 **To reconnect**, open a new socket and a new screen on it. The server connects

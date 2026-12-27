@@ -23,8 +23,6 @@ export default function Sandbox() {
   const deck = zoneCards(g.view, deckZone);
   const hand = zoneCards(g.view, handZone);
   const discard = zoneCards(g.view, discardPile);
-  const draw = g.legal.find(game.draw.is);
-  const shuffleBack = g.legal.find(game.shuffleBack.is);
   const top = discard[0]?.entity;
 
   return (
@@ -41,14 +39,14 @@ export default function Sandbox() {
         <>
           <Button
             variant="primary"
-            disabled={!draw}
-            onClick={() => draw && g.submit(draw)}
+            disabled={!g.can(game.draw)}
+            onClick={() => g.play(game.draw)}
           >
             Draw
           </Button>
           <Button
-            disabled={!shuffleBack}
-            onClick={() => shuffleBack && g.submit(shuffleBack)}
+            disabled={!g.can(game.shuffleBack)}
+            onClick={() => g.play(game.shuffleBack)}
           >
             Shuffle back
           </Button>
@@ -112,10 +110,9 @@ export default function Sandbox() {
                   exit={{ opacity: 0, y: -30 }}
                   whileHover={{ y: -6 }}
                   onClick={() => {
-                    const input = g.legal
-                      .filter(game.discard.is)
-                      .find((i) => i.args.card === c.entity?.id);
-                    if (input) void g.submit(input);
+                    const discarding = { card: c.entity!.id };
+                    if (g.can(game.discard, discarding))
+                      void g.play(game.discard, discarding);
                   }}
                   aria-label={`Discard ${c.entity.props.rank} of ${c.entity.props.suit}`}
                   className="rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"

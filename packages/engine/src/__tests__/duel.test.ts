@@ -1,14 +1,15 @@
 // Rung 9c: the duel's cases (../duel-rules.md), on effects and abilities.
 import { assert, test } from "vitest";
+import { allMoves } from "../generate.js";
 import type { EntityId, State, ZoneId } from "../index.js";
 import {
   actors,
   apply,
   defaultNodes,
   define,
+  describeMoves,
   entity,
   init,
-  legalInputs,
   zone,
   type Game,
   type Reader,
@@ -139,7 +140,7 @@ test("1. a Shield holder is asked before the Attack lands: blocking prevents it,
     s = applyOrThrow(duel, s, strike(s));
     assert.deepEqual(actors(duel, s), ["p2"]);
     assert.deepEqual(
-      legalInputs(duel, s)
+      allMoves(describeMoves(duel, s))
         .map((i) => i.action)
         .sort(),
       ["allow", "block"],
@@ -211,7 +212,7 @@ test("4a. Bomb by draw: the drawer answers in the middle of their turn; defusing
   s = applyOrThrow(duel, s, pass.by("p1"));
   assert.deepEqual(actors(duel, s), ["p2"]);
   assert.deepEqual(
-    [...new Set(legalInputs(duel, s).map((i) => i.action))].sort(),
+    [...new Set(allMoves(describeMoves(duel, s)).map((i) => i.action))].sort(),
     ["defuse", "explode"],
   );
   const kept = handOf(s, "p2").find((id) => id !== b)!;
@@ -219,7 +220,7 @@ test("4a. Bomb by draw: the drawer answers in the middle of their turn; defusing
   assert.strictEqual(s.entities[b!]!.zone, deck.id);
   assert.strictEqual(s.vars.hp.p2, 10);
   assert.deepEqual(
-    [...new Set(legalInputs(duel, s).map((i) => i.action))].sort(),
+    [...new Set(allMoves(describeMoves(duel, s)).map((i) => i.action))].sort(),
     ["pass", "play"],
     "then p2 plays their turn",
   );
@@ -433,7 +434,7 @@ test("8. hidden information: a carried Shield leaks through actors(); a game-wid
     r = applyOrThrow(ruled, r, ruled.action("play").by("p1", strike(r).args));
     assert.deepEqual(actors(ruled, r), ["p2"], "asked either way");
     assert.deepEqual(
-      legalInputs(ruled, r)
+      allMoves(describeMoves(ruled, r))
         .map((i) => i.action)
         .sort(),
       holds.length ? ["guard", "take"] : ["take"],

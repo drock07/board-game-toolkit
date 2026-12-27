@@ -30,7 +30,7 @@ While events play back:
 - **`seat.view`** lags the table's state: it includes the events played so
   far, and no more. Its `waiting` is empty, since nothing can be answered
   until playback ends.
-- **`seat.legal`** and **`actors`** are empty, so nobody acts on a state they
+- **`seat.can`** is always `false` and **`actors`** is empty, so nobody acts on a state they
   haven't seen yet.
 - **Bots wait** too, and answer once playback ends.
 
@@ -92,7 +92,7 @@ follows waits for every player's screen:
 3. Nobody can move, bots included, until every screen has shown it. How long
    that takes is up to each screen's handlers.
 
-Meanwhile `legal` and `actors` are empty. A screen that's ready first can say why
+Meanwhile nobody can act. A screen that's ready first can say why
 with `waitingFor`, from `useScreen`: the seats everyone is waiting for.
 
 On one device the only screen is always ready, so you won't notice any of

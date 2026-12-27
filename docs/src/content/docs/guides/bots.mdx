@@ -1,25 +1,25 @@
 ---
 title: Writing a bot
-description: A bot is a function from a seat's legal inputs and view to one of those inputs. Write one, seat it, and play whole games with bots in tests.
+description: A bot is a function that gets a seat's view and legal moves, and returns an input. Write one, seat it, and play whole games with bots in tests.
 sidebar:
   order: 9
 ---
 
 import Source from "../../../components/Source.astro";
 
-A bot plays a seat. It's a function the table calls whenever that seat may
-act, `(legal, { view, player, random, ranges }) => input`: it gets the seat's legal
-inputs and what the seat may see, and returns one of the inputs.
+A bot plays a seat. It's a function the table calls whenever that seat may act,
+and it returns an input. It gets one object, with what a person at that seat
+would have:
 
-- **`legal`** is the seat's [legal inputs](/board-game-toolkit/concepts/model/)
-  right now, typed by the game's actions. Return one of them.
+- **`can`, `isLegal` and `range`** ask what the seat may do now, as
+  [in a UI](/board-game-toolkit/guides/react-ui/#what-the-player-may-do).
 - **`view`** is the seat's [view](/board-game-toolkit/concepts/views/). A bot
   can't see other hands any more than a person can.
 - **`player`** is the seat it's playing.
 - **`random`** is a seeded generator for the bot's own choices, apart from
   the game's. Use it for tie-breaks, so games with bots replay.
-- **`ranges`** has the moves with a number to choose, like a bet, which aren't
-  in `legal`. See [Moves with a range](#moves-with-a-range).
+- **`moves`** is the seat's legal moves, described. See
+  [Whole moves](#whole-moves) for making inputs from it.
 
 The table's `Bot` type may return a promise, for a bot that thinks in a
 Web Worker or asks a server. The testing entry point's `SyncBot` is the same
@@ -28,25 +28,23 @@ shape without the promise, so tests can play whole games synchronously. A
 
 ## The simplest bot
 
-`randomBot(seed)` picks uniformly among the moves, then a number for
-any range, from its own seeded
-generator. It's a fine first opponent, and what `fuzz` plays with.
+`randomBot(seed)` picks an action, then one of its moves, from its own seeded
+generator. It's a fine first opponent, and plays the way `fuzz` does.
 
 ## A bot of your own
 
-Most bots look at a few kinds of input and prefer some. Roll Five's greedy
+Most bots consider a few actions and prefer some. Roll Five's greedy
 bot scores the best category for its dice, rolling again first if that's
 worth less than 20:
 
 <Source file="snippets/bots.ts" region="greedy" />
 
-- **Filter `legal` with the action handles.** `score.is` narrows an input to
-  that action, so `i.args.category` is typed.
-- **Read the view, not the state.** The dice are in `view.vars`, and the
-  turn's roll count in what the turn shows, `turnNode.shown(view)`.
+- **Ask with the action handles.** `can(score, { category })` says whether that
+  category is open, and `score.by` builds the input. The args are typed.
+- **Read the view, not the state.** The dice are in `view.vars`.
 - **One bot answers every prompt.** The first answer of a turn must be a
   roll, and between games the only input is "Play again", so the bot falls
-  back on whatever is legal.
+  back on any legal move.
 
 ## Smarter bots
 
@@ -71,7 +69,7 @@ Give a seat a `controller` when you make the table:
 
 <Source file="snippets/Board.tsx" region="setup" />
 
-- A bare id, like `"p1"`, is a person's seat. Its legal inputs are in `seat.legal`.
+- A bare id, like `"p1"`, is a person's seat. They play through a UI.
 - **`botDelay`** is how long a bot waits before answering, in milliseconds,
   so people can follow. It defaults to 500.
 
@@ -103,20 +101,21 @@ Testing a bot is testing a claim about it. Tic-Tac-Toe's tests play minimax
 against itself and against `randomBot` for 20 seeds, and check that it always
 ties itself and never loses to random play.
 
-## Moves with a range
+## Whole moves
 
-If an action's `enumerate` has a
-[range](/board-game-toolkit/guides/action-args/#a-range-for-an-amount), its
-moves are in `ranges` instead of `legal`. In a game where that's the only move,
-`legal` is empty. Find the move with the action's `isRanged`, and build the
-input with `by`. This one bets a tenth of what it may:
+The engine's `/generate` entry point turns `moves` into inputs:
+
+- **`allMoves(moves)`** lists every one. It throws if there are more than 10,000,
+  since a wide range isn't worth listing; pass `{ limit }` to change that.
+- **`randomMove(moves, random)`** picks an action, then any of its moves equally,
+  so a bet with thousands of amounts doesn't crowd out "pass".
+- **`countMoves(moves)`** says how many there are.
+
+They need only the description, so you can write your own, such as one that
+tries a few amounts from each range. For a single number, ask for its limits
+instead. This bot bets a tenth of what it may:
 
 <Source file="snippets/ranges.ts" region="bot" />
-
-`fillRanges(move, (range) => …)` does the same for any move, asking you for each
-number.
-
-If a bot never plays some move, check that the action's `enumerate` lists it.
 
 ## See also
 

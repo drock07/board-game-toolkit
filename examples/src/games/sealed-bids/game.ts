@@ -2,6 +2,7 @@ import {
   defaultNodes,
   define,
   entity,
+  range,
   zone,
   type DeepReadonly,
   type PlayerId,
@@ -72,10 +73,7 @@ export const sold = effect<Sale>("sold");
 
 // #region placeBid
 export const placeBid = action("placeBid", {
-  enumerate: (s, actor) =>
-    Array.from({ length: (s.vars.coins[actor] ?? 0) + 1 }, (_, amount) => ({
-      amount,
-    })),
+  legal: (s, actor) => [{ amount: range(0, s.vars.coins[actor] ?? 0) }],
   execute(tx, { amount }, actor) {
     tx.create(bid, { amount }, sealed.of(actor));
   },

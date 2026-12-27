@@ -1,11 +1,12 @@
 import {
   apply,
+  describeMoves,
   init,
-  legalInputs,
   view,
   viewEvents,
   type ViewEvent,
 } from "@drock07/board-game-toolkit-engine";
+import { allMoves } from "@drock07/board-game-toolkit-engine/generate";
 import { FlowGraph } from "@drock07/board-game-toolkit-react/devtools";
 import { demos } from "board-game-toolkit-examples/demos";
 import { describeEvent } from "board-game-toolkit-examples/site/flowTree";
@@ -89,7 +90,7 @@ function Demo({ name }: { name: string }) {
                 {title && <> · {title}</>}
               </div>
               <div className="flex flex-wrap gap-1.5">
-                {legalInputs(game, state, player).map((input) => (
+                {allMoves(describeMoves(game, state, player)).map((input) => (
                   <button
                     key={JSON.stringify(input)}
                     type="button"

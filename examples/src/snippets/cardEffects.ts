@@ -149,7 +149,7 @@ const opponents = (s: Reader<Vars>, p: PlayerId) =>
   s.players.filter((o) => o !== p);
 
 export const playCard = action("play", {
-  enumerate: (s, actor) =>
+  legal: (s, actor) =>
     s
       .entities(hand.of(actor))
       .flatMap((e): { card: EntityId; target?: PlayerId }[] =>

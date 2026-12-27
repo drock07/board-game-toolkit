@@ -1,12 +1,12 @@
 import { assert, test } from "vitest";
+import { allMoves } from "../generate.js";
 import type { State } from "../index.js";
 import {
   current,
   defaultNodes,
   define,
+  describeMoves,
   init,
-  legalInputs,
-  type GameInput,
 } from "../index.js";
 import { applyOrThrow, fuzz, randomBot } from "../testing/index.js";
 import { dungeonCrawl, SIZE, type Vars } from "./dungeon.js";
@@ -15,7 +15,6 @@ const move = dungeonCrawl.action("move");
 const attack = dungeonCrawl.action("attack");
 const flee = dungeonCrawl.action("flee");
 const skip = dungeonCrawl.action("skip");
-type Input = GameInput<typeof dungeonCrawl>;
 
 const players = ["p1"];
 const roomAt = (s: { vars: Vars }) =>
@@ -27,9 +26,9 @@ const inFlow = (s: { flow: { id: string }[] }, kind: string) =>
 function moveUntil(s: State<Vars>, type: string, max = 40) {
   const bot = randomBot("walk");
   for (let i = 0; i < max && s.status === "running"; i++) {
-    const moves = legalInputs(dungeonCrawl, s).filter(move.is);
+    const moves = describeMoves(dungeonCrawl, s).filter(move.is);
     if (moves.length === 0) return s;
-    s = applyOrThrow(dungeonCrawl, s, bot(moves) as Input);
+    s = applyOrThrow(dungeonCrawl, s, bot({ moves }));
     if (
       roomAt(s).type === type &&
       (type !== "monster" || (roomAt(s).monster?.hp ?? 0) > 0)
@@ -38,10 +37,14 @@ function moveUntil(s: State<Vars>, type: string, max = 40) {
     // leave whatever we walked into
     while (
       s.status === "running" &&
-      !legalInputs(dungeonCrawl, s).some(move.is)
+      !allMoves(describeMoves(dungeonCrawl, s)).some(move.is)
     ) {
-      const legal = legalInputs(dungeonCrawl, s);
-      s = applyOrThrow(dungeonCrawl, s, legal.find(skip.is) ?? bot(legal));
+      const moves = describeMoves(dungeonCrawl, s);
+      s = applyOrThrow(
+        dungeonCrawl,
+        s,
+        allMoves(moves).find(skip.is) ?? bot({ moves }),
+      );
     }
   }
   return s;
@@ -87,7 +90,7 @@ test("starts in the corner with two moves and no potions", () => {
     equipment: [],
   });
   assert.deepEqual(
-    legalInputs(dungeonCrawl, s).map((i) => i.args),
+    allMoves(describeMoves(dungeonCrawl, s)).map((i) => i.args),
     [
       { row: 1, col: 0 },
       { row: 0, col: 1 },
@@ -101,7 +104,7 @@ test("a monster room enters combat; killing the monster fires the guard and runs
   assert.strictEqual(roomAt(s).type, "monster");
   assert.ok(inFlow(s, "outcomes2"), "inside combat");
   assert.deepEqual(
-    new Set(legalInputs(dungeonCrawl, s).map((i) => i.action)),
+    new Set(allMoves(describeMoves(dungeonCrawl, s)).map((i) => i.action)),
     new Set(["attack", "flee"]),
   );
   while (s.status === "running" && inFlow(s, "outcomes2"))
@@ -112,7 +115,10 @@ test("a monster room enters combat; killing the monster fires the guard and runs
       s.vars.log.some((l) => l.endsWith("defeated!")),
       "the killed handler ran",
     );
-    assert.ok(legalInputs(dungeonCrawl, s).some(move.is), "back to exploring");
+    assert.ok(
+      allMoves(describeMoves(dungeonCrawl, s)).some(move.is),
+      "back to exploring",
+    );
     assert.ok(
       !s.flow.some(
         (f) =>
@@ -134,7 +140,7 @@ test("fleeing raises an outcome from an action; the combat node catches it", () 
   if (s.status === "running") {
     assert.ok(s.vars.log.includes("You escaped!"));
     assert.ok((roomAt(s).monster?.hp ?? 0) > 0, "the monster lives");
-    assert.ok(legalInputs(dungeonCrawl, s).some(move.is));
+    assert.ok(allMoves(describeMoves(dungeonCrawl, s)).some(move.is));
   } else {
     assert.strictEqual(hp(), 0);
   }
@@ -148,7 +154,11 @@ test("random runs end in victory or defeat; defeat fires mid-combat from the out
     const bot = randomBot(`fuzz-${i}`);
     let s = init(dungeonCrawl, { players, seed: `fuzz-${i}` });
     for (let n = 0; n < 400 && s.status === "running"; n++)
-      s = applyOrThrow(dungeonCrawl, s, bot(legalInputs(dungeonCrawl, s)));
+      s = applyOrThrow(
+        dungeonCrawl,
+        s,
+        bot({ moves: describeMoves(dungeonCrawl, s) }),
+      );
     if (s.status === "finished") {
       const r = s.result as { result: "victory" | "defeat"; log: string[] };
       results[r.result]++;

@@ -1,11 +1,12 @@
 import {
   apply,
+  describeMoves,
   init,
-  legalInputs,
   replayInputs,
   view,
   type GameInput,
 } from "@drock07/board-game-toolkit-engine";
+import { allMoves } from "@drock07/board-game-toolkit-engine/generate";
 import {
   applyOrThrow,
   hashState,
@@ -33,7 +34,7 @@ test("draw, discard and shuffle back; the table never closes", () => {
     ok: false,
     reason: "That move isn't available",
   });
-  expect(legalInputs(sandbox, s, "p1")).toEqual([
+  expect(allMoves(describeMoves(sandbox, s, "p1"))).toEqual([
     draw.by("p1"),
     discard.by("p1", { card: top }),
   ]);
@@ -64,16 +65,16 @@ test("the deck can be emptied", () => {
     ok: false,
     reason: "The deck is empty",
   });
-  expect(legalInputs(sandbox, s, "p1").map((i) => i.action)).not.toContain(
-    "draw",
-  );
+  expect(
+    allMoves(describeMoves(sandbox, s, "p1")).map((i) => i.action),
+  ).not.toContain("draw");
 });
 
 /** Draws twice as often as anything else, so hands grow. */
-const driver: SyncBot<Vars, GameInput<typeof sandbox>> = (legal, { random }) =>
+const driver: SyncBot<Vars, GameInput<typeof sandbox>> = ({ moves, random }) =>
   random.pick(
-    legal.flatMap((i): (typeof legal)[number][] =>
-      i.action === "draw" ? [i, i] : [i],
+    allMoves(moves).flatMap((i) =>
+      Array.from({ length: i.action === "draw" ? 2 : 1 }, () => i),
     ),
   );
 

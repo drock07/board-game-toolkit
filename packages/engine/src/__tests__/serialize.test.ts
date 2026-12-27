@@ -2,11 +2,12 @@
 // with fibers running) loads and plays on identically, and a save from a
 // different build of the game is refused.
 import { assert, test } from "vitest";
+import { allMoves } from "../generate.js";
 import {
   apply,
+  describeMoves,
   fromJSON,
   init,
-  legalInputs,
   load,
   replayInputs,
   save,
@@ -45,7 +46,7 @@ test("a save taken mid-reaction loads and plays on to the same end", () => {
         found = true;
         break;
       }
-      const out = apply(duel, s, bot(legalInputs(duel, s)));
+      const out = apply(duel, s, bot({ moves: describeMoves(duel, s) }));
       assert.ok(out.ok);
       s = out.state;
     }
@@ -55,7 +56,7 @@ test("a save taken mid-reaction loads and plays on to the same end", () => {
     assert.deepEqual(b, a);
     const rest = randomBot(`rest${seed}`);
     while (a.status === "running") {
-      const input = rest(legalInputs(duel, a));
+      const input = rest({ moves: describeMoves(duel, a) });
       const x = apply(duel, a, input);
       const y = apply(duel, b, input);
       assert.ok(x.ok && y.ok);
@@ -69,7 +70,11 @@ test("a save taken mid-reaction loads and plays on to the same end", () => {
 
 test("a save with fibers running loads intact", () => {
   let s = init(blackjackAtOnce, { players: ["ann", "bob", "cat"], seed: "f" });
-  const out = apply(blackjackAtOnce, s, legalInputs(blackjackAtOnce, s)[0]!);
+  const out = apply(
+    blackjackAtOnce,
+    s,
+    allMoves(describeMoves(blackjackAtOnce, s))[0]!,
+  );
   assert.ok(out.ok);
   s = out.state;
   assert.ok(Object.keys(s.fibers).length > 0, "fibers are running");
@@ -95,7 +100,7 @@ test("a recorded game replays from its inputs to the same state", () => {
   const { golden, states } = record(
     azul,
     { players: ["ann", "bob"], seed: "g", maxInputs: 60 },
-    (s) => bot(legalInputs(azul, s)),
+    (s) => bot({ moves: describeMoves(azul, s) }),
   );
   assert.ok(golden.inputs.length > 10);
   const replayed = replayInputs(azul, golden, golden.inputs);
@@ -105,7 +110,7 @@ test("a recorded game replays from its inputs to the same state", () => {
 
 test("a log that doesn't replay names the input that failed", () => {
   const s = init(duel, { players: ["p1", "p2"], seed: "x" });
-  const [first] = legalInputs(duel, s);
+  const [first] = allMoves(describeMoves(duel, s));
   assert.throws(
     () =>
       replayInputs(duel, { players: ["p1", "p2"], seed: "x" }, [

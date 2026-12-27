@@ -6,8 +6,9 @@ import {
   range,
   type GameInput,
 } from "@drock07/board-game-toolkit-engine";
+import { randomMove } from "@drock07/board-game-toolkit-engine/generate";
 import type { SyncBot } from "@drock07/board-game-toolkit-engine/testing";
-import { next, placeBet, type blackjack } from "../games/blackjack";
+import { placeBet, type blackjack } from "../games/blackjack";
 import type { Vars as BlackjackVars } from "../games/blackjack/game";
 
 interface Vars {
@@ -19,7 +20,7 @@ const { rules, action, loop, turns, prompt, step, seq } =
 
 // #region take
 export const take = action("take", {
-  enumerate: (s) =>
+  legal: (s) =>
     s.vars.stacks.map((size, stack) => ({ stack, count: range(1, size) })),
   execute(tx, { stack, count }) {
     tx.vars.stacks[stack]! -= count;
@@ -44,15 +45,17 @@ export const nim = rules({
 });
 
 // #region bot
-export const cautious: SyncBot<BlackjackVars, GameInput<typeof blackjack>> = (
-  legal,
-  { player, random, ranges },
-) => {
-  const bet = ranges.find(placeBet.isRanged);
-  if (bet) {
-    const { min, max } = bet.args.amount;
-    return placeBet.by(player, { amount: Math.max(min, Math.floor(max / 10)) });
-  }
-  return legal.find(next.is) ?? random.pick(legal);
+export const cautious: SyncBot<BlackjackVars, GameInput<typeof blackjack>> = ({
+  player,
+  random,
+  moves,
+  range,
+}) => {
+  const bet = range(placeBet, "amount");
+  if (bet)
+    return placeBet.by(player, {
+      amount: Math.max(bet.min, Math.floor(bet.max / 10)),
+    });
+  return randomMove(moves, random);
 };
 // #endregion bot

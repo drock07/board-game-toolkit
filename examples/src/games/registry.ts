@@ -12,7 +12,7 @@ import { towerBattler } from "./tower-battler";
 /**
  * Every example game, by catalog slug, with its types erased: code that
  * handles any game reads states and views as `unknown` vars and passes
- * inputs it got from `legalInputs`.
+ * inputs it got from `allMoves`.
  */
 export type AnyGame = Game<unknown, never>;
 

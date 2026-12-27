@@ -1,9 +1,11 @@
 import {
+  ask,
   replay,
+  type Ask,
   type Game,
   type InputOf,
+  type Moves,
   type PlayerId,
-  type RangedInput,
   type View,
   type ViewEvent,
 } from "@drock07/board-game-toolkit-engine";
@@ -60,7 +62,7 @@ export interface ScreenSnapshot {
 }
 
 /** What one seat shows now. */
-export interface SeatSnapshot<V, Actions> {
+export interface SeatSnapshot<V, Actions> extends Ask {
   player: Viewer;
   /**
    * The displayed view. Lags the table's state while events play back, one
@@ -70,24 +72,12 @@ export interface SeatSnapshot<V, Actions> {
    */
   view: View<V>;
   /**
-   * The seat's legal inputs, if a person plays it: one per move, ready to
-   * `submit`. Empty while events play back, while a submitted move is on
-   * its way, and when it's someone else's turn. Narrow them with an
-   * action's `is`.
-   *
-   * @example
-   * // [{ player: "p1", action: "placeMark", args: { index: 0 } },
-   * //  { player: "p1", action: "placeMark", args: { index: 4 } }]
-   * seat.legal.filter(placeMark.is).find((i) => i.args.index === 4);
+   * The seat's legal moves, described, if a person plays it: what `can`,
+   * `isLegal` and `range` answer from. Empty while events play back, while a
+   * submitted move is on its way, and when it's someone else's turn. For a
+   * list of whole moves, use `allMoves` from the engine's `/generate`.
    */
-  legal: readonly InputOf<Actions>[];
-  /**
-   * The seat's moves with a number to choose, such as a bet: each arg that
-   * takes one is a `Range`, with its `min` and `max`. Not in `legal`, and
-   * empty whenever that is closed. Narrow them with an action's `isRanged`,
-   * and submit one with the action's `by`.
-   */
-  ranges: readonly RangedInput[];
+  moves: Moves<InputOf<Actions>>;
   /** The seat's events so far, oldest first, up to `logLimit`. */
   log: readonly ViewEvent<V>[];
 }
@@ -261,7 +251,7 @@ export class GameScreen<V, Actions> {
 
   getSnapshot = (): ScreenSnapshot => this.snapshot;
 
-  /** One seat's view, legal inputs and log. Throws before the start, or if the screen doesn't have the seat. */
+  /** One seat's view, legal moves and log. Throws before the start, or if the screen doesn't have the seat. */
   getSeat(player: Viewer): SeatSnapshot<V, Actions> {
     const snapshot = this.seats.get(player)?.snapshot;
     if (snapshot) return snapshot;
@@ -456,19 +446,13 @@ export class GameScreen<V, Actions> {
     const closed = playing || this.holding !== undefined;
     const moving = new Set([...this.submits.values()].map((s) => s.player));
     for (const [player, seat] of this.seats) {
-      const legal =
-        (!moving.has(player) && open?.legal[player]) ||
-        (NONE as readonly InputOf<Actions>[]);
-      const ranges =
-        (!moving.has(player) && open?.ranges[player]) ||
-        (NONE as readonly RangedInput[]);
+      const moves = (!moving.has(player) && open?.moves[player]) || NONE;
       const was = seat.snapshot;
       if (
         was &&
         seat.from?.view === seat.view &&
         seat.from.closed === closed &&
-        was.legal === legal &&
-        was.ranges === ranges &&
+        was.moves === moves &&
         was.log === seat.log
       )
         continue;
@@ -476,8 +460,8 @@ export class GameScreen<V, Actions> {
       seat.snapshot = {
         player,
         view: closed ? { ...seat.view, waiting: [] } : seat.view,
-        legal,
-        ranges,
+        moves,
+        ...ask(moves),
         log: seat.log,
       };
     }

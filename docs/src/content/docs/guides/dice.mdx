@@ -62,7 +62,7 @@ the turn counts its own rolls, so there's no roll counter to reset:
 
 `limits: { roll: 3 }` allows three rolls a turn, and `first: ["roll"]` makes
 rolling the only legal first answer. `toggleHold` reads the roll count in
-its `enumerate` with `turnNode.shown(s)`, so you can't hold after the last
+its `legal` with `turnNode.shown(s)`, so you can't hold after the last
 roll. See the
 [turn reference](/board-game-toolkit/reference/flow/turn/).
 

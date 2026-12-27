@@ -1,13 +1,14 @@
 import {
   apply,
+  describeMoves,
   init,
-  legalInputs,
   replayInputs,
   turnNode,
   view,
   type GameInput,
   type State,
 } from "@drock07/board-game-toolkit-engine";
+import { allMoves } from "@drock07/board-game-toolkit-engine/generate";
 import {
   applyOrThrow,
   hashState,
@@ -99,7 +100,7 @@ describe("turns", () => {
     expect(s.vars.dice).toEqual([]);
     expect(rolls(s)).toBe(0);
     // Only rolling starts a turn
-    expect(legalInputs(rollFive, s, "p1")).toEqual([roll.by("p1")]);
+    expect(allMoves(describeMoves(rollFive, s, "p1"))).toEqual([roll.by("p1")]);
     expect(apply(rollFive, s, score.by("p1", { category: "chance" })).ok).toBe(
       false,
     );
@@ -118,13 +119,17 @@ describe("turns", () => {
     s = act(s, roll.by("p1"));
     expect(rolls(s)).toBe(MAX_ROLLS);
     expect(apply(rollFive, s, roll.by("p1")).ok).toBe(false);
-    expect(legalInputs(rollFive, s, "p1").some(roll.is)).toBe(false);
+    expect(allMoves(describeMoves(rollFive, s, "p1")).some(roll.is)).toBe(
+      false,
+    );
     // Holding after the last roll is pointless, so it isn't allowed
     expect(apply(rollFive, s, toggleHold.by("p1", { index: 0 }))).toEqual({
       ok: false,
       reason: "That move isn't available",
     });
-    expect(legalInputs(rollFive, s, "p1").some(toggleHold.is)).toBe(false);
+    expect(allMoves(describeMoves(rollFive, s, "p1")).some(toggleHold.is)).toBe(
+      false,
+    );
 
     const dice = s.vars.dice;
     s = act(s, score.by("p1", { category: "chance" }));
@@ -150,15 +155,13 @@ describe("turns", () => {
 });
 
 /** Rolls three times, then scores the best open category. */
-const strategy: SyncBot<Vars, GameInput<typeof rollFive>> = (
-  legal,
-  { view: v },
-) => {
-  const replay = legal.find(again.is);
-  if (replay) return replay;
+const strategy: SyncBot<Vars, GameInput<typeof rollFive>> = ({
+  view: v,
+  can,
+}) => {
+  if (can(again)) return again.by("p1");
   const rolled = turnNode.shown(v)?.counts.roll ?? 0;
-  const next = legal.find(roll.is);
-  if (rolled < MAX_ROLLS && next) return next;
+  if (rolled < MAX_ROLLS && can(roll)) return roll.by("p1");
   const open = CATEGORIES.filter((c) => v.vars.scores[c] === null);
   const best = open.reduce((a, b) =>
     scoreFor(b, v.vars.dice) > scoreFor(a, v.vars.dice) ? b : a,
@@ -181,7 +184,7 @@ test("a full game: 13 rounds, then play again resets the scores", () => {
   ]);
   s = act(s, again.by("p1"));
   expect(Object.values(s.vars.scores).every((v) => v === null)).toBe(true);
-  expect(legalInputs(rollFive, s, "p1")).toEqual([roll.by("p1")]);
+  expect(allMoves(describeMoves(rollFive, s, "p1"))).toEqual([roll.by("p1")]);
 });
 
 test("golden replay", async () => {

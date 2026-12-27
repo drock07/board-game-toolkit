@@ -8,23 +8,22 @@ export function BetForm({ screen }: { screen: ScreenOf<typeof blackjack> }) {
   const you = useSeat(screen, "p1");
   const [amount, setAmount] = useState(10);
   const [error, setError] = useState<string>();
-  const bet = you.ranges.find(placeBet.isRanged);
-  if (!bet) return null;
-  const { min, max } = bet.args.amount;
+  const limits = you.range(placeBet, "amount");
+  if (!limits) return null;
   return (
     <form
       noValidate
       onSubmit={async (e) => {
         e.preventDefault();
-        setError(await you.submit(placeBet.by("p1", { amount })));
+        setError(await you.play(placeBet, { amount }));
       }}
     >
       <label>
-        Your bet, up to {max}
+        Your bet, up to {limits.max}
         <input
           type="number"
-          min={min}
-          max={max}
+          min={limits.min}
+          max={limits.max}
           value={amount}
           onChange={(e) => setAmount(e.target.valueAsNumber)}
         />

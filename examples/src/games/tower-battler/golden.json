@@ -6,6 +6,63 @@
   "inputs": [
     {
       "player": "p1",
+      "action": "endTurn"
+    },
+    {
+      "player": "p1",
+      "action": "endTurn"
+    },
+    {
+      "player": "p1",
+      "action": "endTurn"
+    },
+    {
+      "player": "p1",
+      "action": "playCard",
+      "args": {
+        "card": "card#3"
+      }
+    },
+    {
+      "player": "p1",
+      "action": "endTurn"
+    },
+    {
+      "player": "p1",
+      "action": "endTurn"
+    },
+    {
+      "player": "p1",
+      "action": "playCard",
+      "args": {
+        "card": "card#1"
+      }
+    },
+    {
+      "player": "p1",
+      "action": "endTurn"
+    },
+    {
+      "player": "p1",
+      "action": "again"
+    },
+    {
+      "player": "p1",
+      "action": "endTurn"
+    },
+    {
+      "player": "p1",
+      "action": "endTurn"
+    },
+    {
+      "player": "p1",
+      "action": "playCard",
+      "args": {
+        "card": "card#5"
+      }
+    },
+    {
+      "player": "p1",
       "action": "playCard",
       "args": {
         "card": "card#4"
@@ -13,9 +70,20 @@
     },
     {
       "player": "p1",
+      "action": "endTurn"
+    },
+    {
+      "player": "p1",
       "action": "playCard",
       "args": {
-        "card": "card#1"
+        "card": "card#8"
+      }
+    },
+    {
+      "player": "p1",
+      "action": "playCard",
+      "args": {
+        "card": "card#12"
       }
     },
     {
@@ -35,7 +103,25 @@
     },
     {
       "player": "p1",
+      "action": "playCard",
+      "args": {
+        "card": "card#3"
+      }
+    },
+    {
+      "player": "p1",
       "action": "endTurn"
+    },
+    {
+      "player": "p1",
+      "action": "again"
+    },
+    {
+      "player": "p1",
+      "action": "playCard",
+      "args": {
+        "card": "card#8"
+      }
     },
     {
       "player": "p1",
@@ -53,10 +139,327 @@
     },
     {
       "player": "p1",
+      "action": "endTurn"
+    },
+    {
+      "player": "p1",
       "action": "playCard",
       "args": {
         "card": "card#5"
       }
+    },
+    {
+      "player": "p1",
+      "action": "playCard",
+      "args": {
+        "card": "card#1"
+      }
+    },
+    {
+      "player": "p1",
+      "action": "playCard",
+      "args": {
+        "card": "card#4"
+      }
+    },
+    {
+      "player": "p1",
+      "action": "endTurn"
+    },
+    {
+      "player": "p1",
+      "action": "endTurn"
+    },
+    {
+      "player": "p1",
+      "action": "playCard",
+      "args": {
+        "card": "card#12"
+      }
+    },
+    {
+      "player": "p1",
+      "action": "playCard",
+      "args": {
+        "card": "card#5"
+      }
+    },
+    {
+      "player": "p1",
+      "action": "playCard",
+      "args": {
+        "card": "card#6"
+      }
+    },
+    {
+      "player": "p1",
+      "action": "endTurn"
+    },
+    {
+      "player": "p1",
+      "action": "endTurn"
+    },
+    {
+      "player": "p1",
+      "action": "playCard",
+      "args": {
+        "card": "card#4"
+      }
+    },
+    {
+      "player": "p1",
+      "action": "again"
+    },
+    {
+      "player": "p1",
+      "action": "endTurn"
+    },
+    {
+      "player": "p1",
+      "action": "playCard",
+      "args": {
+        "card": "card#8"
+      }
+    },
+    {
+      "player": "p1",
+      "action": "playCard",
+      "args": {
+        "card": "card#6"
+      }
+    },
+    {
+      "player": "p1",
+      "action": "playCard",
+      "args": {
+        "card": "card#7"
+      }
+    },
+    {
+      "player": "p1",
+      "action": "endTurn"
+    },
+    {
+      "player": "p1",
+      "action": "playCard",
+      "args": {
+        "card": "card#9"
+      }
+    },
+    {
+      "player": "p1",
+      "action": "endTurn"
+    },
+    {
+      "player": "p1",
+      "action": "playCard",
+      "args": {
+        "card": "card#12"
+      }
+    },
+    {
+      "player": "p1",
+      "action": "playCard",
+      "args": {
+        "card": "card#10"
+      }
+    },
+    {
+      "player": "p1",
+      "action": "endTurn"
+    },
+    {
+      "player": "p1",
+      "action": "endTurn"
+    },
+    {
+      "player": "p1",
+      "action": "playCard",
+      "args": {
+        "card": "card#6"
+      }
+    },
+    {
+      "player": "p1",
+      "action": "playCard",
+      "args": {
+        "card": "card#1"
+      }
+    },
+    {
+      "player": "p1",
+      "action": "endTurn"
+    },
+    {
+      "player": "p1",
+      "action": "endTurn"
+    },
+    {
+      "player": "p1",
+      "action": "playCard",
+      "args": {
+        "card": "card#3"
+      }
+    },
+    {
+      "player": "p1",
+      "action": "endTurn"
+    },
+    {
+      "player": "p1",
+      "action": "again"
+    },
+    {
+      "player": "p1",
+      "action": "playCard",
+      "args": {
+        "card": "card#5"
+      }
+    },
+    {
+      "player": "p1",
+      "action": "endTurn"
+    },
+    {
+      "player": "p1",
+      "action": "playCard",
+      "args": {
+        "card": "card#3"
+      }
+    },
+    {
+      "player": "p1",
+      "action": "playCard",
+      "args": {
+        "card": "card#6"
+      }
+    },
+    {
+      "player": "p1",
+      "action": "endTurn"
+    },
+    {
+      "player": "p1",
+      "action": "endTurn"
+    },
+    {
+      "player": "p1",
+      "action": "endTurn"
+    },
+    {
+      "player": "p1",
+      "action": "endTurn"
+    },
+    {
+      "player": "p1",
+      "action": "endTurn"
+    },
+    {
+      "player": "p1",
+      "action": "again"
+    },
+    {
+      "player": "p1",
+      "action": "endTurn"
+    },
+    {
+      "player": "p1",
+      "action": "endTurn"
+    },
+    {
+      "player": "p1",
+      "action": "endTurn"
+    },
+    {
+      "player": "p1",
+      "action": "playCard",
+      "args": {
+        "card": "card#2"
+      }
+    },
+    {
+      "player": "p1",
+      "action": "playCard",
+      "args": {
+        "card": "card#3"
+      }
+    },
+    {
+      "player": "p1",
+      "action": "playCard",
+      "args": {
+        "card": "card#12"
+      }
+    },
+    {
+      "player": "p1",
+      "action": "endTurn"
+    },
+    {
+      "player": "p1",
+      "action": "endTurn"
+    },
+    {
+      "player": "p1",
+      "action": "playCard",
+      "args": {
+        "card": "card#9"
+      }
+    },
+    {
+      "player": "p1",
+      "action": "endTurn"
+    },
+    {
+      "player": "p1",
+      "action": "again"
+    },
+    {
+      "player": "p1",
+      "action": "playCard",
+      "args": {
+        "card": "card#3"
+      }
+    },
+    {
+      "player": "p1",
+      "action": "endTurn"
+    },
+    {
+      "player": "p1",
+      "action": "playCard",
+      "args": {
+        "card": "card#12"
+      }
+    },
+    {
+      "player": "p1",
+      "action": "playCard",
+      "args": {
+        "card": "card#8"
+      }
+    },
+    {
+      "player": "p1",
+      "action": "playCard",
+      "args": {
+        "card": "card#1"
+      }
+    },
+    {
+      "player": "p1",
+      "action": "endTurn"
+    },
+    {
+      "player": "p1",
+      "action": "playCard",
+      "args": {
+        "card": "card#7"
+      }
+    },
+    {
+      "player": "p1",
+      "action": "endTurn"
     },
     {
       "player": "p1",
@@ -89,7 +492,7 @@
       "player": "p1",
       "action": "playCard",
       "args": {
-        "card": "card#4"
+        "card": "card#3"
       }
     },
     {
@@ -103,207 +506,8 @@
       "player": "p1",
       "action": "playCard",
       "args": {
-        "card": "card#6"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "endTurn"
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#4"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#3"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "endTurn"
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
         "card": "card#9"
       }
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#1"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#2"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "endTurn"
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#7"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "endTurn"
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#10"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "again"
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#5"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#1"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#9"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "endTurn"
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#7"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#10"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "endTurn"
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#3"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#10"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "endTurn"
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#1"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "again"
-    },
-    {
-      "player": "p1",
-      "action": "endTurn"
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#10"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#9"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "endTurn"
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#1"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#11"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "endTurn"
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#6"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#10"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "endTurn"
     },
     {
       "player": "p1",
@@ -314,24 +518,6 @@
       "action": "playCard",
       "args": {
         "card": "card#5"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#4"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "again"
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#11"
       }
     },
     {
@@ -349,26 +535,26 @@
       "player": "p1",
       "action": "playCard",
       "args": {
-        "card": "card#5"
+        "card": "card#9"
+      }
+    },
+    {
+      "player": "p1",
+      "action": "playCard",
+      "args": {
+        "card": "card#6"
+      }
+    },
+    {
+      "player": "p1",
+      "action": "playCard",
+      "args": {
+        "card": "card#1"
       }
     },
     {
       "player": "p1",
       "action": "endTurn"
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#11"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#2"
-      }
     },
     {
       "player": "p1",
@@ -385,33 +571,12 @@
       "player": "p1",
       "action": "playCard",
       "args": {
-        "card": "card#6"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#5"
+        "card": "card#3"
       }
     },
     {
       "player": "p1",
       "action": "endTurn"
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#12"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#9"
-      }
     },
     {
       "player": "p1",
@@ -426,10 +591,11 @@
     },
     {
       "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#10"
-      }
+      "action": "endTurn"
+    },
+    {
+      "player": "p1",
+      "action": "endTurn"
     },
     {
       "player": "p1",
@@ -437,10 +603,7 @@
     },
     {
       "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#1"
-      }
+      "action": "endTurn"
     },
     {
       "player": "p1",
@@ -451,47 +614,14 @@
     },
     {
       "player": "p1",
-      "action": "endTurn"
-    },
-    {
-      "player": "p1",
-      "action": "endTurn"
-    },
-    {
-      "player": "p1",
-      "action": "endTurn"
-    },
-    {
-      "player": "p1",
       "action": "playCard",
       "args": {
-        "card": "card#7"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#4"
+        "card": "card#3"
       }
     },
     {
       "player": "p1",
       "action": "endTurn"
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#7"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#10"
-      }
     },
     {
       "player": "p1",
@@ -513,196 +643,15 @@
     },
     {
       "player": "p1",
-      "action": "again"
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#4"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#1"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#2"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "endTurn"
-    },
-    {
-      "player": "p1",
-      "action": "endTurn"
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#3"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "endTurn"
-    },
-    {
-      "player": "p1",
-      "action": "endTurn"
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#10"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#9"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "endTurn"
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#4"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#12"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#1"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "again"
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#1"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#4"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#12"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "endTurn"
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#3"
-      }
-    },
-    {
-      "player": "p1",
       "action": "playCard",
       "args": {
         "card": "card#6"
       }
-    },
-    {
-      "player": "p1",
-      "action": "endTurn"
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#3"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#11"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "endTurn"
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#6"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#7"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#5"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "endTurn"
-    },
-    {
-      "player": "p1",
-      "action": "playCard",
-      "args": {
-        "card": "card#1"
-      }
-    },
-    {
-      "player": "p1",
-      "action": "again"
     },
     {
       "player": "p1",
       "action": "endTurn"
     }
   ],
-  "finalStateHash": "2388760f8438b1a0e90aa9159df25d41"
+  "finalStateHash": "8326375cb3040dc1fd3fec9f4d4284c1"
 }

@@ -18,6 +18,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./generate": {
+      "types": "./dist/generate.d.ts",
+      "import": "./dist/generate.js"
+    },
     "./kinds": {
       "types": "./dist/kinds/index.d.ts",
       "import": "./dist/kinds/index.js"

@@ -86,12 +86,10 @@ export default function TowerBattler() {
   const { vars } = g.view;
   const { player, enemy } = vars;
   const hand = zoneCards(g.view, handZone);
-  const playInput = (id: string) =>
-    g.legal.filter(game.playCard.is).find((i) => i.args.card === id);
-  const chosen = selected && playInput(selected) ? selected : null;
+  const canPlay = (card: string) => g.can(game.playCard, { card });
+  const chosen = selected && canPlay(selected) ? selected : null;
   const chosenCard = hand.find((c) => c.entity?.id === chosen)?.entity?.props;
-  const endTurn = g.legal.find(game.endTurn.is);
-  const again = g.legal.find(game.again.is);
+  const canEnd = g.can(game.endTurn);
 
   return (
     <GameFrame
@@ -133,19 +131,14 @@ export default function TowerBattler() {
             variant="primary"
             disabled={!chosen}
             onClick={() => {
-              const input = chosen && playInput(chosen);
-              if (input) {
-                setSelected(null);
-                void g.submit(input);
-              }
+              if (!chosen) return;
+              setSelected(null);
+              void g.play(game.playCard, { card: chosen });
             }}
           >
             Play card
           </Button>
-          <Button
-            disabled={!endTurn}
-            onClick={() => endTurn && g.submit(endTurn)}
-          >
+          <Button disabled={!canEnd} onClick={() => g.play(game.endTurn)}>
             End turn
           </Button>
         </>
@@ -203,11 +196,11 @@ export default function TowerBattler() {
           render={(i) => {
             const c = hand[i]!;
             const { id, props: card } = c.entity!;
-            const playable = !!playInput(id);
+            const playable = canPlay(id);
             return (
               <button
                 type="button"
-                disabled={!endTurn}
+                disabled={!canEnd}
                 onClick={() => setSelected(id === chosen ? null : id)}
                 aria-pressed={id === chosen}
                 aria-label={`${card.name}, costs ${card.cost}${playable ? "" : ", not enough energy"}`}
@@ -224,7 +217,7 @@ export default function TowerBattler() {
         />
         <span className="text-[13px] text-muted">Hand ({hand.length})</span>
       </div>
-      {again && !g.playing && (
+      {g.can(game.again) && !g.playing && (
         <Overlay>
           {vars.result === "win" ? (
             <Banner tone="win" tag="WIN">
@@ -235,7 +228,7 @@ export default function TowerBattler() {
               You were defeated.
             </Banner>
           )}
-          <Button variant="primary" onClick={() => again && g.submit(again)}>
+          <Button variant="primary" onClick={() => g.play(game.again)}>
             Play again
           </Button>
         </Overlay>

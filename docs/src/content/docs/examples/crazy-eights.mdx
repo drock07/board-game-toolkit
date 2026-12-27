@@ -45,12 +45,12 @@ bound by `turns`, to call a color:
 <Source file="games/crazy-eights/game.ts" region="actions" />
 
 - **`drawCard`** and **`pass`** are legal only when you can't play, so
-  `legalInputs` never offers a draw you aren't allowed to take.
+  you're never offered a draw you aren't allowed to take.
 - **`drawCard`** reshuffles the discards, keeping the top card, when the deck
   runs out.
 
 **The bots see what you see.** The two other seats are played by
-`simpleBot`. A bot gets the same legal inputs and its own view, so it sees
+`simpleBot`. A bot gets its own legal moves and its own view, so it sees
 only its own hand. See [Bots](/board-game-toolkit/guides/bots/).
 
 <Source file="games/crazy-eights/CrazyEights.tsx" region="host" />
