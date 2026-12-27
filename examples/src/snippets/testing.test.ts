@@ -4,9 +4,10 @@ import {
   actors,
   defaultNodes,
   define,
-  legalInputs,
+  describeMoves,
   replayInputs,
 } from "@drock07/board-game-toolkit-engine";
+import { allMoves } from "@drock07/board-game-toolkit-engine/generate";
 import {
   fuzz,
   hashState,
@@ -40,7 +41,7 @@ test("record makes a golden replay, and replaying it reaches the same hash", () 
     ticTacToe,
     { players: ["p1", "p2"], seed: "golden", maxInputs: 9 },
     // Each step, the first legal input of whoever may act
-    (state) => legalInputs(ticTacToe, state)[0],
+    (state) => allMoves(describeMoves(ticTacToe, state))[0],
   );
   // golden: { players, seed, inputs, finalStateHash }, ready to commit as JSON
 
@@ -58,7 +59,7 @@ test("fuzz reports a game where nobody can act", () => {
   );
   // A bug: once the total reaches 10 nothing is legal, but the game goes on
   const add = action("add", {
-    enumerate: (s) =>
+    legal: (s) =>
       [1, 2, 3].filter((n) => s.vars.total + n <= 10).map((n) => ({ n })),
     execute: (tx, { n }) => void (tx.vars.total += n),
   });

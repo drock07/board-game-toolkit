@@ -223,7 +223,7 @@ const { rules, action, branch, loop, outcomes, prompt, seq, step, turn } =
 
 // #region actions
 export const move = action("move", {
-  enumerate: (s) =>
+  legal: (s) =>
     NEIGHBORS.map(([dr, dc]) => ({
       row: s.vars.player.row + dr,
       col: s.vars.player.col + dc,
@@ -236,7 +236,7 @@ export const move = action("move", {
 });
 
 export const useItem = action("useItem", {
-  enumerate: (s) =>
+  legal: (s) =>
     s.vars.player.inventory.flatMap((item, index) =>
       item.type === "healthPotion" ? [{ index }] : [],
     ),

@@ -23,7 +23,7 @@ export const draw = action("draw", {
 // #endregion draw
 
 export const discard = action("discard", {
-  enumerate: (s) => s.entities(hand).map((c) => ({ card: c.id })),
+  legal: (s) => s.entities(hand).map((c) => ({ card: c.id })),
   execute: (tx, args) => tx.move(args.card, discardPile),
 });
 

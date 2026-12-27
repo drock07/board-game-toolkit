@@ -74,7 +74,7 @@ export const crazyEights = rules({
         {},
         action("play", {
           /** An eight is offered once per suit it could name. */
-          enumerate: (s, actor) =>
+          legal: (s, actor) =>
             playable(s, actor).flatMap(
               (e): { card: EntityId; suit?: Suit }[] =>
                 e.props.rank === 8

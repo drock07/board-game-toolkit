@@ -64,10 +64,9 @@ export default function TicTacToe() {
   const { marks } = vars;
   const moves = marks.filter(Boolean).length;
   const line = new Set(vars.line ?? []);
-  const myMove = g.legal.some((i) => i.action === "placeMark");
+  const myMove = g.can(game.placeMark);
   const over = vars.winner !== null || vars.tie;
   const me = markOf(players, "p1");
-  const again = g.legal.find(game.again.is);
 
   let result = "";
   if (vars.winner === "p1") result = "You win!";
@@ -108,9 +107,7 @@ export default function TicTacToe() {
         className="grid aspect-square w-full max-w-110 grid-cols-3 grid-rows-3"
       >
         {marks.map((m, index) => {
-          const input = g.legal
-            .filter(game.placeMark.is)
-            .find((i) => i.args.index === index);
+          const open = g.can(game.placeMark, { index });
           return (
             <div
               key={index}
@@ -123,14 +120,14 @@ export default function TicTacToe() {
             >
               <button
                 type="button"
-                disabled={!input}
-                onClick={() => input && g.submit(input)}
+                disabled={!open}
+                onClick={() => g.play(game.placeMark, { index })}
                 aria-label={
                   m ? `Cell ${index + 1}: ${m}` : `Place in cell ${index + 1}`
                 }
                 className={clsx(
                   "flex flex-1 rounded-[10px] transition-colors",
-                  input && "cursor-pointer bg-page hover:bg-panel",
+                  open && "cursor-pointer bg-page hover:bg-panel",
                   line.has(index) && "bg-accent-soft",
                 )}
               >
@@ -146,7 +143,7 @@ export default function TicTacToe() {
             <div className="eyebrow">Game over</div>
             <div className="text-xl font-semibold">{result}</div>
           </div>
-          <Button variant="primary" onClick={() => again && g.submit(again)}>
+          <Button variant="primary" onClick={() => g.play(game.again)}>
             Play again
           </Button>
         </Overlay>

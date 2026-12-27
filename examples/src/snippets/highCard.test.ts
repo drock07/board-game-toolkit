@@ -2,8 +2,8 @@
 import {
   actors,
   apply,
+  describeMoves,
   init,
-  legalInputs,
   load,
   randomBot,
   replayInputs,
@@ -12,6 +12,7 @@ import {
   viewEntities,
   viewEvents,
 } from "@drock07/board-game-toolkit-engine";
+import { allMoves } from "@drock07/board-game-toolkit-engine/generate";
 import {
   applyOrThrow,
   fuzz,
@@ -30,7 +31,7 @@ test("starting and playing a game", () => {
 
   // Who may act, and what they may do
   actors(highCard, state); // ["ann"]
-  const [first] = legalInputs(highCard, state, "ann");
+  const [first] = allMoves(describeMoves(highCard, state, "ann"));
   // { player: "ann", action: "playCard", args: { id: "card#…" } }
 
   // An input is applied to a state; the result is a new state and events
@@ -76,7 +77,11 @@ test("views hide what a player can't see", () => {
 test("events say what changed, and each player gets their share", () => {
   const state = init(highCard, { players, seed: "demo" });
   // #region events
-  const out = apply(highCard, state, legalInputs(highCard, state, "ann")[0]!);
+  const out = apply(
+    highCard,
+    state,
+    allMoves(describeMoves(highCard, state, "ann"))[0]!,
+  );
   if (!out.ok) throw new Error(out.reason);
   out.events.map((e) => e.type); // ["moved", "vars", "flow"]
 
@@ -91,8 +96,16 @@ test("events say what changed, and each player gets their share", () => {
 
 test("an effect is caused, logged and resolved", () => {
   let s = init(highCard, { players, seed: "demo" });
-  s = applyOrThrow(highCard, s, legalInputs(highCard, s, "ann")[0]!);
-  const out = apply(highCard, s, legalInputs(highCard, s, "bob")[0]!);
+  s = applyOrThrow(
+    highCard,
+    s,
+    allMoves(describeMoves(highCard, s, "ann"))[0]!,
+  );
+  const out = apply(
+    highCard,
+    s,
+    allMoves(describeMoves(highCard, s, "bob"))[0]!,
+  );
   if (!out.ok) throw new Error(out.reason);
   const won = out.events.find((e) => e.type === "effect");
   expect(won).toMatchObject({ type: "effect", name: roundWon.name });

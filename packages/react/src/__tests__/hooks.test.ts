@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { viewEntities } from "@drock07/board-game-toolkit-engine";
+import { randomBot, viewEntities } from "@drock07/board-game-toolkit-engine";
 import { GameTable } from "@drock07/board-game-toolkit-engine/table";
 import { act, renderHook } from "@testing-library/react";
 import { createElement, StrictMode, useState } from "react";
@@ -44,7 +44,7 @@ test("hooks show a seat and play its events, in StrictMode too", async () => {
     },
     { wrapper: StrictMode },
   );
-  expect(result.current.seat.legal.map((i) => i.action)).toEqual([
+  expect(result.current.seat.moves.map((i) => i.action)).toEqual([
     "draw",
     "drawTwo",
   ]);
@@ -71,7 +71,7 @@ test.each([
   ["an unmounted component's screen", false],
 ])("%s doesn't stop the bots", async (_, strict) => {
   const table = new GameTable(drawGame, {
-    players: ["p1", { id: "p2", controller: (legal) => legal[0]! }],
+    players: ["p1", { id: "p2", controller: randomBot("b") }],
     seed: "s",
     botDelay: 0,
   });
@@ -120,15 +120,47 @@ test("passing another player shows that seat, and listens as it", async () => {
   });
   // Whispered to p1, so p2 doesn't hear it
   expect(effects).toEqual([]);
-  expect(result.current.legal).toHaveLength(2);
+  expect(result.current.moves).toHaveLength(2);
   rerender({ player: "p1" });
   expect(result.current.view.player).toBe("p1");
-  expect(result.current.legal).toEqual([]);
+  expect(result.current.moves).toEqual([]);
   rerender({ player: "p2" });
   await act(async () => {
     await result.current.submit(drawGame.action("draw").by("p2"));
   });
   expect(effects).toEqual(["p2"]);
+});
+
+test("play makes a move as the seat's own player", async () => {
+  const { table, screen } = open();
+  const { result, rerender } = renderHook(
+    ({ player }) => useSeat(screen, player),
+    { initialProps: { player: "p1" } },
+  );
+  const { play } = result.current;
+  let refused: string | undefined;
+  await act(async () => {
+    expect(await play(drawGame.action("drawTwo"))).toBeUndefined();
+    refused = await play(drawGame.action("draw"));
+  });
+  expect(refused).toMatch(/p2's turn/);
+  expect(table.inputs).toEqual([{ player: "p1", action: "drawTwo" }]);
+  // The same function while the seat is, so it's safe in a dependency list
+  expect(result.current.play).toBe(play);
+  rerender({ player: "p2" });
+  await act(async () => {
+    await result.current.play(drawGame.action("draw"));
+  });
+  expect(table.inputs.at(-1)).toMatchObject({ player: "p2", action: "draw" });
+
+  // Typed by the action's args and the screen's game: never called
+  const typed = (seat: typeof result.current) => {
+    // @ts-expect-error -- draw takes no args
+    void seat.play(drawGame.action("draw"), { n: 1 });
+    // @ts-expect-error -- an action of another game
+    void seat.play(atOnceGame.action("stop"));
+  };
+  expect(typed).toBeTypeOf("function");
 });
 
 test("useSeat renders on the server", () => {

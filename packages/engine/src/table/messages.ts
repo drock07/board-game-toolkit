@@ -1,4 +1,4 @@
-import type { RangedInput } from "../ranges.js";
+import type { Moves } from "../describe.js";
 import type { PlayerId, View, ViewEvent } from "../types.js";
 
 /** Whose eyes: a player's seat, or `"spectator"`, who sees only what's public. */
@@ -34,13 +34,12 @@ export type TableMessage<V = unknown, I = unknown> =
     }
   /** What a move did, or some of it: a `sync` event starts a new part. Numbered in order. */
   | { type: "part"; part: number; steps: Step<V>[] }
-  /** Moves are open once `part` has played: who may act, and each seat's legal inputs, with those that have a range to fill apart. */
+  /** Moves are open once `part` has played: who may act, and each seat's legal moves, described. */
   | {
       type: "open";
       part: number;
       actors: PlayerId[];
-      legal: Record<Viewer, I[]>;
-      ranges: Record<Viewer, RangedInput[]>;
+      moves: Record<Viewer, Moves<I>>;
     }
   /** No move is accepted until these seats' screens catch up, after everyone acted at once. Ends with `open`. */
   | { type: "holding"; for: Viewer[] }

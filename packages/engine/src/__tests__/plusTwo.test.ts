@@ -1,6 +1,7 @@
 import { assert, test } from "vitest";
+import { allMoves } from "../generate.js";
 import type { EntityId, State, ZoneId } from "../index.js";
-import { actors, apply, init, legalInputs } from "../index.js";
+import { actors, apply, describeMoves, init } from "../index.js";
 import { applyOrThrow, fuzz } from "../testing/index.js";
 import {
   deck,
@@ -66,9 +67,9 @@ test("playing a +2 opens a window: anyone else may stack, the victim may take it
   assert.strictEqual(s.vars.victim, "p2");
   assert.deepEqual(actors(plusTwo, s), ["p2", "p3"]);
   // p3 has no +2 and isn't the victim: an actor with nothing to do
-  assert.deepEqual(legalInputs(plusTwo, s, "p3"), []);
+  assert.deepEqual(allMoves(describeMoves(plusTwo, s, "p3")), []);
   assert.deepEqual(
-    legalInputs(plusTwo, s, "p2")
+    allMoves(describeMoves(plusTwo, s, "p2"))
       .map((i) => i.action)
       .sort(),
     ["accept", "stack"],
@@ -89,7 +90,7 @@ test("taking the penalty draws it, closes the window, and play moves on", () => 
   assert.strictEqual(s.vars.victim, null);
   assert.deepEqual(actors(plusTwo, s), ["p2"]);
   assert.ok(
-    legalInputs(plusTwo, s).every((i) =>
+    allMoves(describeMoves(plusTwo, s)).every((i) =>
       ["play", "draw", "pass"].includes(i.action),
     ),
   );

@@ -186,8 +186,6 @@ export default function RollFive() {
   // #endregion shown
   // #endregion playback
   const round = CATEGORIES.filter((c) => vars.scores[c] !== null).length;
-  const roll = g.legal.find(game.roll.is);
-  const again = g.legal.find(game.again.is);
   const grand = scoreSummary(vars).grandTotal;
 
   return (
@@ -206,15 +204,8 @@ export default function RollFive() {
         <ScoreSheet
           vars={vars}
           dice={dice}
-          scoreable={(c) =>
-            g.legal.filter(game.score.is).some((i) => i.args.category === c)
-          }
-          onScore={(c) => {
-            const input = g.legal
-              .filter(game.score.is)
-              .find((i) => i.args.category === c);
-            if (input) void g.submit(input);
-          }}
+          scoreable={(c) => g.can(game.score, { category: c })}
+          onScore={(c) => void g.play(game.score, { category: c })}
         />
       }
       actions={
@@ -222,8 +213,8 @@ export default function RollFive() {
           <>
             <Button
               variant="primary"
-              disabled={!roll}
-              onClick={() => roll && g.submit(roll)}
+              disabled={!g.can(game.roll)}
+              onClick={() => g.play(game.roll)}
             >
               {rolls === 0 ? "Roll" : `Roll again (${MAX_ROLLS - rolls} left)`}
             </Button>
@@ -241,19 +232,14 @@ export default function RollFive() {
       <div className="flex flex-wrap justify-center gap-5">
         {[0, 1, 2, 3, 4].map((i) => {
           // Holding after the last roll changes nothing, so it isn't offered
-          const toggle =
-            rolls < MAX_ROLLS
-              ? g.legal
-                  .filter(game.toggleHold.is)
-                  .find((input) => input.args.index === i)
-              : undefined;
+          const canHold = g.can(game.toggleHold, { index: i });
           const isHeld = !!held[i];
           return (
             <div key={i} className="flex flex-col items-center gap-3.5">
               <motion.button
                 type="button"
-                disabled={!toggle}
-                onClick={() => toggle && g.submit(toggle)}
+                disabled={!canHold}
+                onClick={() => g.play(game.toggleHold, { index: i })}
                 aria-pressed={isHeld}
                 aria-label={`Die ${i + 1}${dice[i] ? `: ${dice[i]}` : ""}${isHeld ? ", held" : ""}`}
                 // A new roll value spins the die; held dice stay put
@@ -264,7 +250,7 @@ export default function RollFive() {
                 className={clsx(
                   "rounded-[9px] outline-offset-4",
                   isHeld && "outline-3 outline-accent",
-                  toggle && "cursor-pointer",
+                  canHold && "cursor-pointer",
                 )}
               >
                 <Die value={dice[i] ?? 0} />
@@ -281,7 +267,7 @@ export default function RollFive() {
           );
         })}
       </div>
-      {again && !g.playing && (
+      {g.can(game.again) && !g.playing && (
         <Overlay>
           <div className="flex flex-col gap-1.5">
             <div className="eyebrow">Game over</div>
@@ -290,7 +276,7 @@ export default function RollFive() {
               <span className="font-mono text-[32px] font-medium">{grand}</span>
             </div>
           </div>
-          <Button variant="primary" onClick={() => again && g.submit(again)}>
+          <Button variant="primary" onClick={() => g.play(game.again)}>
             Play again
           </Button>
         </Overlay>

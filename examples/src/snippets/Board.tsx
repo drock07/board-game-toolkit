@@ -26,10 +26,9 @@ export function Board({ screen }: { screen: ScreenOf<typeof ticTacToe> }) {
   const you = useSeat(screen, "you");
   const { marks, winner, tie } = you.view.vars;
   // #region legal
-  // The legal input that places a mark in a cell, if there is one
-  const placeAt = (index: number) =>
-    you.legal.filter(placeMark.is).find((i) => i.args.index === index);
-  const replay = you.legal.find(again.is);
+  // Whether you may place a mark in a cell now
+  const canPlace = (index: number) => you.can(placeMark, { index });
+  const canReplay = you.can(again);
   // #endregion legal
 
   return (
@@ -46,20 +45,19 @@ export function Board({ screen }: { screen: ScreenOf<typeof ticTacToe> }) {
         style={{ display: "grid", gridTemplateColumns: "repeat(3, 3rem)" }}
       >
         {marks.map((mark, index) => {
-          const input = placeAt(index);
           return (
             <button
               key={index}
               aria-label={`Cell ${index + 1}`}
-              disabled={!input}
-              onClick={() => input && you.submit(input)}
+              disabled={!canPlace(index)}
+              onClick={() => you.play(placeMark, { index })}
             >
               {mark ?? ""}
             </button>
           );
         })}
       </div>
-      {replay && <button onClick={() => you.submit(replay)}>Play again</button>}
+      {canReplay && <button onClick={() => you.play(again)}>Play again</button>}
     </div>
   );
 }

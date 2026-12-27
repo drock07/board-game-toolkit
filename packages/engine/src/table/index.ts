@@ -16,6 +16,7 @@ export type {
 export { GameTable } from "./table.js";
 export type {
   Bot,
+  BotTurn,
   ConnectOptions,
   Controller,
   GameTableOptions,

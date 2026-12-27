@@ -1,12 +1,13 @@
 import { assert, test } from "vitest";
+import { allMoves } from "../generate.js";
 import type { State } from "../index.js";
 import {
   actors,
   check,
   defaultNodes,
   define,
+  describeMoves,
   init,
-  legalInputs,
 } from "../index.js";
 import { applyOrThrow, fuzz } from "../testing/index.js";
 import {
@@ -76,8 +77,8 @@ test("every player plays their hand at once, each on a fiber bound to them", () 
 
 test("legal inputs cover every player's fiber; fuzz never breaks", () => {
   const s = init(blackjackAtOnce, { players, seed: "y" });
-  assert.strictEqual(legalInputs(blackjackAtOnce, s).length, 6);
-  assert.deepEqual(legalInputs(blackjackAtOnce, s, "cat"), [
+  assert.strictEqual(allMoves(describeMoves(blackjackAtOnce, s)).length, 6);
+  assert.deepEqual(allMoves(describeMoves(blackjackAtOnce, s, "cat")), [
     hit.by("cat"),
     stand.by("cat"),
   ]);

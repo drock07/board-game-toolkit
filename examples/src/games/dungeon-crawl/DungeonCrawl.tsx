@@ -1,7 +1,4 @@
-import type {
-  DeepReadonly,
-  GameInput,
-} from "@drock07/board-game-toolkit-engine";
+import type { DeepReadonly } from "@drock07/board-game-toolkit-engine";
 import { GameTable } from "@drock07/board-game-toolkit-engine/table";
 import { useGameEvent } from "@drock07/board-game-toolkit-react";
 import clsx from "clsx";
@@ -23,8 +20,6 @@ import {
 import * as game from "./game";
 import { SIZE, type Room, type Vars } from "./game";
 
-type ActionInput = GameInput<typeof dungeonCrawl>;
-
 const ICON = {
   monster: { glyph: "⚔", cls: "text-bad", label: "Monster" },
   boss: { glyph: "☠", cls: "text-bad", label: "Dragon" },
@@ -45,12 +40,12 @@ function roomIcon(room: DeepReadonly<Room>) {
 
 function Grid({
   vars,
-  moveTo,
+  canMove,
   onMove,
 }: {
   vars: DeepReadonly<Vars>;
-  moveTo: (row: number, col: number) => ActionInput | undefined;
-  onMove: (input: ActionInput) => void;
+  canMove: (row: number, col: number) => boolean;
+  onMove: (row: number, col: number) => void;
 }) {
   const { player, grid } = vars;
   return (
@@ -67,7 +62,7 @@ function Grid({
         {grid.flatMap((row, r) =>
           row.map((room, c) => {
             const here = player.row === r && player.col === c;
-            const move = moveTo(r, c);
+            const canEnter = canMove(r, c);
             const icon = room.revealed ? roomIcon(room) : null;
             const label = here
               ? "You are here"
@@ -79,9 +74,9 @@ function Grid({
                 key={`${r}-${c}`}
                 role="gridcell"
                 type="button"
-                disabled={!move}
-                onClick={() => move && onMove(move)}
-                aria-label={`${label}${move ? ", move here" : ""}`}
+                disabled={!canEnter}
+                onClick={() => onMove(r, c)}
+                aria-label={`${label}${canEnter ? ", move here" : ""}`}
                 className={clsx(
                   "flex items-center justify-center",
                   !room.revealed
@@ -89,7 +84,7 @@ function Grid({
                     : room.visited
                       ? "bg-well"
                       : "bg-panel",
-                  move &&
+                  canEnter &&
                     "cursor-pointer shadow-[inset_0_0_0_3px_var(--accent)] hover:bg-accent-soft",
                 )}
               >
@@ -138,11 +133,6 @@ export default function DungeonCrawl() {
   const { player, combat, trap } = vars;
   const room = vars.grid[player.row]?.[player.col];
   const visited = vars.grid.flat().filter((r) => r.visited).length;
-  const act = (name: ActionInput["action"]) =>
-    g.legal.find((i) => i.action === name);
-  const go = act("continue");
-  const again = act("again");
-  const submit = (input: ActionInput | undefined) => input && g.submit(input);
 
   // Potions stack by name; using one uses its first copy
   const potions = new Map<
@@ -156,28 +146,28 @@ export default function DungeonCrawl() {
   });
 
   let actions = null;
-  if (act("move")) actions = <Hint>Click an adjacent room to move</Hint>;
-  else if (act("attack"))
+  if (g.can(game.move)) actions = <Hint>Click an adjacent room to move</Hint>;
+  else if (g.can(game.attack))
     actions = (
       <>
-        <Button variant="primary" onClick={() => submit(act("attack"))}>
+        <Button variant="primary" onClick={() => g.play(game.attack)}>
           Attack
         </Button>
-        <Button onClick={() => submit(act("flee"))}>Flee</Button>
+        <Button onClick={() => g.play(game.flee)}>Flee</Button>
       </>
     );
-  else if (act("dismantle"))
+  else if (g.can(game.dismantle))
     actions = (
       <>
-        <Button variant="primary" onClick={() => submit(act("dismantle"))}>
+        <Button variant="primary" onClick={() => g.play(game.dismantle)}>
           Dismantle
         </Button>
-        <Button onClick={() => submit(act("skip"))}>Leave it</Button>
+        <Button onClick={() => g.play(game.skip)}>Leave it</Button>
       </>
     );
-  else if (go)
+  else if (g.can(game.next))
     actions = (
-      <Button variant="primary" onClick={() => g.submit(go)}>
+      <Button variant="primary" onClick={() => g.play(game.next)}>
         Continue
       </Button>
     );
@@ -280,9 +270,7 @@ export default function DungeonCrawl() {
               <div className="text-xs text-subtle">None</div>
             )}
             {[...potions].map(([name, p]) => {
-              const use = g.legal
-                .filter(game.useItem.is)
-                .find((i) => i.args.index === p.index);
+              const { index } = p;
               return (
                 <div
                   key={name}
@@ -298,8 +286,8 @@ export default function DungeonCrawl() {
                   </div>
                   <button
                     type="button"
-                    disabled={!use}
-                    onClick={() => submit(use)}
+                    disabled={!g.can(game.useItem, { index })}
+                    onClick={() => g.play(game.useItem, { index })}
                     className="h-8 rounded-md border border-line-strong bg-panel px-3 text-[13px] font-medium enabled:hover:bg-well disabled:text-faint"
                   >
                     Use
@@ -331,14 +319,10 @@ export default function DungeonCrawl() {
       </div>
       <Grid
         vars={vars}
-        moveTo={(row, col) =>
-          g.legal
-            .filter(game.move.is)
-            .find((i) => i.args.row === row && i.args.col === col)
-        }
-        onMove={(input) => g.submit(input)}
+        canMove={(row, col) => g.can(game.move, { row, col })}
+        onMove={(row, col) => void g.play(game.move, { row, col })}
       />
-      {again && !g.playing && (
+      {g.can(game.again) && !g.playing && (
         <Overlay>
           {vars.result === "victory" ? (
             <Banner tone="win" tag="VICTORY">
@@ -352,7 +336,7 @@ export default function DungeonCrawl() {
           <div className="text-sm text-muted">
             Explored {visited} of {SIZE * SIZE} rooms.
           </div>
-          <Button variant="primary" onClick={() => g.submit(again)}>
+          <Button variant="primary" onClick={() => g.play(game.again)}>
             Play again
           </Button>
         </Overlay>

@@ -35,7 +35,7 @@ test("events play back one at a time, and the flow event updates what nodes show
   expect(turnNode.shown(during.view)?.counts.roll ?? 0).toBe(0);
   expect(seen).toEqual(["vars: 5 dice, 0 rolls"]);
   expect(during.view.waiting).toEqual([]);
-  expect(during.legal).toEqual([]);
+  expect(during.moves).toEqual([]);
   expect(turnNode.shown(viewOf(rollFive, table.state, "p1"))?.counts.roll).toBe(
     1,
   );
@@ -47,7 +47,7 @@ test("events play back one at a time, and the flow event updates what nodes show
   expect(after.view.waiting).toEqual([
     { label: "Roll or score", actors: ["p1"] },
   ]);
-  expect(after.legal.length).toBeGreaterThan(0);
+  expect(after.moves.length).toBeGreaterThan(0);
   unsubscribe();
 });
 

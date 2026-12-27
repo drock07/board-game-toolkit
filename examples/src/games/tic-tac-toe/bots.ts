@@ -1,8 +1,10 @@
 import type { GameInput } from "@drock07/board-game-toolkit-engine";
+import { randomMove } from "@drock07/board-game-toolkit-engine/generate";
 import type { SyncBot } from "@drock07/board-game-toolkit-engine/testing";
 import {
   isFull,
   markOf,
+  placeMark,
   winningLine,
   type Cell,
   type Mark,
@@ -43,26 +45,29 @@ function search(marks: Cell[], toMove: Mark, me: Mark): number {
  * best, breaking ties with its own RNG. Plays again when asked.
  */
 // #region bot
-export const minimaxBot: SyncBot<Vars, GameInput<typeof ticTacToe>> = (
-  legal,
-  { view, player, random },
-) => {
-  const places = legal.filter((i) => i.action === "placeMark");
-  if (!places.length) return random.pick(legal);
+export const minimaxBot: SyncBot<Vars, GameInput<typeof ticTacToe>> = ({
+  view,
+  player,
+  random,
+  moves,
+  can,
+}) => {
+  if (!can(placeMark)) return randomMove(moves, random);
   const me = markOf(view.players, player);
   let best = -Infinity;
-  let choices: typeof places = [];
-  for (const input of places) {
+  let choices: number[] = [];
+  for (const index of view.vars.marks.keys()) {
+    if (!can(placeMark, { index })) continue;
     const marks = [...view.vars.marks];
-    marks[input.args.index] = me;
+    marks[index] = me;
     const score = minimax(marks, other(me), me);
     if (score > best) {
       best = score;
-      choices = [input];
+      choices = [index];
     } else if (score === best) {
-      choices.push(input);
+      choices.push(index);
     }
   }
-  return random.pick(choices);
+  return placeMark.by(player, { index: random.pick(choices) });
 };
 // #endregion bot

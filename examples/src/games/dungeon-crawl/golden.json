@@ -18,10 +18,6 @@
     },
     {
       "player": "p1",
-      "action": "flee"
-    },
-    {
-      "player": "p1",
       "action": "attack"
     },
     {
@@ -38,10 +34,6 @@
     },
     {
       "player": "p1",
-      "action": "flee"
-    },
-    {
-      "player": "p1",
       "action": "attack"
     },
     {
@@ -50,14 +42,6 @@
     },
     {
       "player": "p1",
-      "action": "move",
-      "args": {
-        "row": 0,
-        "col": 3
-      }
-    },
-    {
-      "player": "p1",
       "action": "flee"
     },
     {
@@ -66,11 +50,7 @@
     },
     {
       "player": "p1",
-      "action": "move",
-      "args": {
-        "row": 0,
-        "col": 2
-      }
+      "action": "flee"
     },
     {
       "player": "p1",
@@ -88,9 +68,13 @@
       "player": "p1",
       "action": "move",
       "args": {
-        "row": 0,
-        "col": 2
+        "row": 1,
+        "col": 1
       }
+    },
+    {
+      "player": "p1",
+      "action": "continue"
     },
     {
       "player": "p1",
@@ -102,26 +86,18 @@
     },
     {
       "player": "p1",
+      "action": "attack"
+    },
+    {
+      "player": "p1",
       "action": "flee"
-    },
-    {
-      "player": "p1",
-      "action": "attack"
-    },
-    {
-      "player": "p1",
-      "action": "attack"
-    },
-    {
-      "player": "p1",
-      "action": "attack"
     },
     {
       "player": "p1",
       "action": "move",
       "args": {
-        "row": 0,
-        "col": 2
+        "row": 1,
+        "col": 1
       }
     },
     {
@@ -135,6 +111,22 @@
     {
       "player": "p1",
       "action": "attack"
+    },
+    {
+      "player": "p1",
+      "action": "flee"
+    },
+    {
+      "player": "p1",
+      "action": "flee"
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 2,
+        "col": 2
+      }
     },
     {
       "player": "p1",
@@ -154,19 +146,7 @@
     },
     {
       "player": "p1",
-      "action": "flee"
-    },
-    {
-      "player": "p1",
-      "action": "flee"
-    },
-    {
-      "player": "p1",
-      "action": "flee"
-    },
-    {
-      "player": "p1",
-      "action": "attack"
+      "action": "continue"
     },
     {
       "player": "p1",
@@ -188,13 +168,41 @@
       "player": "p1",
       "action": "move",
       "args": {
-        "row": 1,
-        "col": 1
+        "row": 0,
+        "col": 0
       }
     },
     {
       "player": "p1",
-      "action": "continue"
+      "action": "move",
+      "args": {
+        "row": 1,
+        "col": 0
+      }
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 0,
+        "col": 0
+      }
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 1,
+        "col": 0
+      }
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 0,
+        "col": 0
+      }
     },
     {
       "player": "p1",
@@ -218,15 +226,15 @@
     },
     {
       "player": "p1",
-      "action": "move",
-      "args": {
-        "row": 2,
-        "col": 1
-      }
+      "action": "flee"
     },
     {
       "player": "p1",
-      "action": "continue"
+      "action": "move",
+      "args": {
+        "row": 0,
+        "col": 1
+      }
     },
     {
       "player": "p1",
@@ -238,104 +246,71 @@
     },
     {
       "player": "p1",
+      "action": "flee"
+    },
+    {
+      "player": "p1",
+      "action": "attack"
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 1,
+        "col": 0
+      }
+    },
+    {
+      "player": "p1",
       "action": "move",
       "args": {
         "row": 2,
-        "col": 1
+        "col": 0
       }
     },
     {
       "player": "p1",
-      "action": "useItem",
-      "args": {
-        "index": 2
-      }
+      "action": "flee"
+    },
+    {
+      "player": "p1",
+      "action": "attack"
+    },
+    {
+      "player": "p1",
+      "action": "flee"
+    },
+    {
+      "player": "p1",
+      "action": "attack"
+    },
+    {
+      "player": "p1",
+      "action": "attack"
     },
     {
       "player": "p1",
       "action": "move",
       "args": {
         "row": 3,
-        "col": 1
-      }
-    },
-    {
-      "player": "p1",
-      "action": "flee"
-    },
-    {
-      "player": "p1",
-      "action": "attack"
-    },
-    {
-      "player": "p1",
-      "action": "flee"
-    },
-    {
-      "player": "p1",
-      "action": "attack"
-    },
-    {
-      "player": "p1",
-      "action": "flee"
-    },
-    {
-      "player": "p1",
-      "action": "attack"
-    },
-    {
-      "player": "p1",
-      "action": "move",
-      "args": {
-        "row": 4,
-        "col": 1
-      }
-    },
-    {
-      "player": "p1",
-      "action": "continue"
-    },
-    {
-      "player": "p1",
-      "action": "useItem",
-      "args": {
-        "index": 2
-      }
-    },
-    {
-      "player": "p1",
-      "action": "move",
-      "args": {
-        "row": 3,
-        "col": 1
-      }
-    },
-    {
-      "player": "p1",
-      "action": "move",
-      "args": {
-        "row": 4,
-        "col": 1
-      }
-    },
-    {
-      "player": "p1",
-      "action": "useItem",
-      "args": {
-        "index": 0
-      }
-    },
-    {
-      "player": "p1",
-      "action": "move",
-      "args": {
-        "row": 4,
-        "col": 2
+        "col": 0
       }
     },
     {
       "player": "p1",
       "action": "dismantle"
+    },
+    {
+      "player": "p1",
+      "action": "continue"
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 3,
+        "col": 1
+      }
     },
     {
       "player": "p1",
@@ -347,6 +322,50 @@
     },
     {
       "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 2,
+        "col": 1
+      }
+    },
+    {
+      "player": "p1",
+      "action": "flee"
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 1,
+        "col": 1
+      }
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 1,
+        "col": 0
+      }
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 0,
+        "col": 0
+      }
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 1,
+        "col": 0
+      }
+    },
+    {
+      "player": "p1",
       "action": "useItem",
       "args": {
         "index": 0
@@ -356,7 +375,7 @@
       "player": "p1",
       "action": "move",
       "args": {
-        "row": 4,
+        "row": 1,
         "col": 1
       }
     },
@@ -364,179 +383,7 @@
       "player": "p1",
       "action": "move",
       "args": {
-        "row": 4,
-        "col": 0
-      }
-    },
-    {
-      "player": "p1",
-      "action": "flee"
-    },
-    {
-      "player": "p1",
-      "action": "attack"
-    },
-    {
-      "player": "p1",
-      "action": "attack"
-    },
-    {
-      "player": "p1",
-      "action": "flee"
-    },
-    {
-      "player": "p1",
-      "action": "attack"
-    },
-    {
-      "player": "p1",
-      "action": "flee"
-    },
-    {
-      "player": "p1",
-      "action": "move",
-      "args": {
-        "row": 3,
-        "col": 0
-      }
-    },
-    {
-      "player": "p1",
-      "action": "continue"
-    },
-    {
-      "player": "p1",
-      "action": "move",
-      "args": {
-        "row": 4,
-        "col": 0
-      }
-    },
-    {
-      "player": "p1",
-      "action": "flee"
-    },
-    {
-      "player": "p1",
-      "action": "attack"
-    },
-    {
-      "player": "p1",
-      "action": "flee"
-    },
-    {
-      "player": "p1",
-      "action": "move",
-      "args": {
-        "row": 3,
-        "col": 0
-      }
-    },
-    {
-      "player": "p1",
-      "action": "move",
-      "args": {
-        "row": 3,
-        "col": 1
-      }
-    },
-    {
-      "player": "p1",
-      "action": "move",
-      "args": {
-        "row": 3,
-        "col": 2
-      }
-    },
-    {
-      "player": "p1",
-      "action": "flee"
-    },
-    {
-      "player": "p1",
-      "action": "move",
-      "args": {
-        "row": 4,
-        "col": 2
-      }
-    },
-    {
-      "player": "p1",
-      "action": "dismantle"
-    },
-    {
-      "player": "p1",
-      "action": "continue"
-    },
-    {
-      "player": "p1",
-      "action": "move",
-      "args": {
-        "row": 4,
-        "col": 1
-      }
-    },
-    {
-      "player": "p1",
-      "action": "move",
-      "args": {
-        "row": 3,
-        "col": 1
-      }
-    },
-    {
-      "player": "p1",
-      "action": "move",
-      "args": {
-        "row": 4,
-        "col": 1
-      }
-    },
-    {
-      "player": "p1",
-      "action": "move",
-      "args": {
-        "row": 4,
-        "col": 2
-      }
-    },
-    {
-      "player": "p1",
-      "action": "move",
-      "args": {
-        "row": 3,
-        "col": 2
-      }
-    },
-    {
-      "player": "p1",
-      "action": "attack"
-    },
-    {
-      "player": "p1",
-      "action": "attack"
-    },
-    {
-      "player": "p1",
-      "action": "again"
-    },
-    {
-      "player": "p1",
-      "action": "move",
-      "args": {
-        "row": 0,
-        "col": 1
-      }
-    },
-    {
-      "player": "p1",
-      "action": "continue"
-    },
-    {
-      "player": "p1",
-      "action": "move",
-      "args": {
-        "row": 0,
+        "row": 1,
         "col": 2
       }
     },
@@ -550,6 +397,18 @@
       "args": {
         "index": 0
       }
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 1,
+        "col": 3
+      }
+    },
+    {
+      "player": "p1",
+      "action": "continue"
     },
     {
       "player": "p1",
@@ -557,6 +416,166 @@
       "args": {
         "row": 0,
         "col": 3
+      }
+    },
+    {
+      "player": "p1",
+      "action": "continue"
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 1,
+        "col": 3
+      }
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 1,
+        "col": 2
+      }
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 2,
+        "col": 2
+      }
+    },
+    {
+      "player": "p1",
+      "action": "skip"
+    },
+    {
+      "player": "p1",
+      "action": "continue"
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 3,
+        "col": 2
+      }
+    },
+    {
+      "player": "p1",
+      "action": "flee"
+    },
+    {
+      "player": "p1",
+      "action": "attack"
+    },
+    {
+      "player": "p1",
+      "action": "attack"
+    },
+    {
+      "player": "p1",
+      "action": "attack"
+    },
+    {
+      "player": "p1",
+      "action": "flee"
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 3,
+        "col": 3
+      }
+    },
+    {
+      "player": "p1",
+      "action": "skip"
+    },
+    {
+      "player": "p1",
+      "action": "continue"
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 3,
+        "col": 4
+      }
+    },
+    {
+      "player": "p1",
+      "action": "continue"
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 4,
+        "col": 4
+      }
+    },
+    {
+      "player": "p1",
+      "action": "attack"
+    },
+    {
+      "player": "p1",
+      "action": "attack"
+    },
+    {
+      "player": "p1",
+      "action": "attack"
+    },
+    {
+      "player": "p1",
+      "action": "flee"
+    },
+    {
+      "player": "p1",
+      "action": "attack"
+    },
+    {
+      "player": "p1",
+      "action": "attack"
+    },
+    {
+      "player": "p1",
+      "action": "attack"
+    },
+    {
+      "player": "p1",
+      "action": "flee"
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 3,
+        "col": 4
+      }
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 2,
+        "col": 4
+      }
+    },
+    {
+      "player": "p1",
+      "action": "continue"
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 1,
+        "col": 4
       }
     },
     {
@@ -577,7 +596,7 @@
     },
     {
       "player": "p1",
-      "action": "continue"
+      "action": "flee"
     },
     {
       "player": "p1",
@@ -589,31 +608,11 @@
     },
     {
       "player": "p1",
-      "action": "dismantle"
-    },
-    {
-      "player": "p1",
-      "action": "dismantle"
-    },
-    {
-      "player": "p1",
-      "action": "continue"
-    },
-    {
-      "player": "p1",
       "action": "move",
       "args": {
         "row": 1,
         "col": 3
       }
-    },
-    {
-      "player": "p1",
-      "action": "dismantle"
-    },
-    {
-      "player": "p1",
-      "action": "continue"
     },
     {
       "player": "p1",
@@ -625,19 +624,7 @@
     },
     {
       "player": "p1",
-      "action": "attack"
-    },
-    {
-      "player": "p1",
-      "action": "flee"
-    },
-    {
-      "player": "p1",
-      "action": "flee"
-    },
-    {
-      "player": "p1",
-      "action": "attack"
+      "action": "continue"
     },
     {
       "player": "p1",
@@ -649,139 +636,11 @@
     },
     {
       "player": "p1",
-      "action": "flee"
-    },
-    {
-      "player": "p1",
-      "action": "move",
-      "args": {
-        "row": 4,
-        "col": 3
-      }
-    },
-    {
-      "player": "p1",
-      "action": "dismantle"
-    },
-    {
-      "player": "p1",
-      "action": "dismantle"
-    },
-    {
-      "player": "p1",
-      "action": "again"
-    },
-    {
-      "player": "p1",
-      "action": "move",
-      "args": {
-        "row": 1,
-        "col": 0
-      }
-    },
-    {
-      "player": "p1",
-      "action": "skip"
-    },
-    {
-      "player": "p1",
-      "action": "continue"
-    },
-    {
-      "player": "p1",
-      "action": "move",
-      "args": {
-        "row": 0,
-        "col": 0
-      }
-    },
-    {
-      "player": "p1",
-      "action": "move",
-      "args": {
-        "row": 1,
-        "col": 0
-      }
-    },
-    {
-      "player": "p1",
-      "action": "skip"
-    },
-    {
-      "player": "p1",
-      "action": "continue"
-    },
-    {
-      "player": "p1",
-      "action": "move",
-      "args": {
-        "row": 1,
-        "col": 1
-      }
-    },
-    {
-      "player": "p1",
-      "action": "flee"
-    },
-    {
-      "player": "p1",
-      "action": "attack"
-    },
-    {
-      "player": "p1",
-      "action": "move",
-      "args": {
-        "row": 2,
-        "col": 1
-      }
-    },
-    {
-      "player": "p1",
-      "action": "continue"
-    },
-    {
-      "player": "p1",
-      "action": "move",
-      "args": {
-        "row": 2,
-        "col": 0
-      }
-    },
-    {
-      "player": "p1",
-      "action": "continue"
-    },
-    {
-      "player": "p1",
-      "action": "move",
-      "args": {
-        "row": 1,
-        "col": 0
-      }
-    },
-    {
-      "player": "p1",
       "action": "dismantle"
     },
     {
       "player": "p1",
       "action": "continue"
-    },
-    {
-      "player": "p1",
-      "action": "move",
-      "args": {
-        "row": 2,
-        "col": 0
-      }
-    },
-    {
-      "player": "p1",
-      "action": "move",
-      "args": {
-        "row": 1,
-        "col": 0
-      }
     },
     {
       "player": "p1",
@@ -794,6 +653,90 @@
       "player": "p1",
       "action": "move",
       "args": {
+        "row": 4,
+        "col": 3
+      }
+    },
+    {
+      "player": "p1",
+      "action": "skip"
+    },
+    {
+      "player": "p1",
+      "action": "continue"
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 3,
+        "col": 3
+      }
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 3,
+        "col": 2
+      }
+    },
+    {
+      "player": "p1",
+      "action": "flee"
+    },
+    {
+      "player": "p1",
+      "action": "attack"
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 2,
+        "col": 2
+      }
+    },
+    {
+      "player": "p1",
+      "action": "dismantle"
+    },
+    {
+      "player": "p1",
+      "action": "continue"
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 2,
+        "col": 1
+      }
+    },
+    {
+      "player": "p1",
+      "action": "flee"
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 1,
+        "col": 1
+      }
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 1,
+        "col": 0
+      }
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
         "row": 0,
         "col": 0
       }
@@ -808,7 +751,19 @@
     },
     {
       "player": "p1",
-      "action": "continue"
+      "action": "move",
+      "args": {
+        "row": 0,
+        "col": 0
+      }
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 1,
+        "col": 0
+      }
     },
     {
       "player": "p1",
@@ -828,19 +783,115 @@
     },
     {
       "player": "p1",
-      "action": "continue"
-    },
-    {
-      "player": "p1",
       "action": "move",
       "args": {
-        "row": 0,
+        "row": 2,
         "col": 2
       }
     },
     {
       "player": "p1",
-      "action": "dismantle"
+      "action": "move",
+      "args": {
+        "row": 3,
+        "col": 2
+      }
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 2,
+        "col": 2
+      }
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 3,
+        "col": 2
+      }
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 2,
+        "col": 2
+      }
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 2,
+        "col": 3
+      }
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 3,
+        "col": 3
+      }
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 3,
+        "col": 4
+      }
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 3,
+        "col": 3
+      }
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 2,
+        "col": 3
+      }
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 3,
+        "col": 3
+      }
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 3,
+        "col": 2
+      }
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 3,
+        "col": 3
+      }
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 4,
+        "col": 3
+      }
     },
     {
       "player": "p1",
@@ -854,14 +905,26 @@
       "player": "p1",
       "action": "move",
       "args": {
-        "row": 0,
+        "row": 3,
         "col": 3
       }
     },
     {
       "player": "p1",
-      "action": "flee"
+      "action": "move",
+      "args": {
+        "row": 3,
+        "col": 4
+      }
+    },
+    {
+      "player": "p1",
+      "action": "move",
+      "args": {
+        "row": 3,
+        "col": 3
+      }
     }
   ],
-  "finalStateHash": "70ac6338a1f3a05b23ca05fce73de054"
+  "finalStateHash": "381d8511d53a290983fe8db08f303d68"
 }

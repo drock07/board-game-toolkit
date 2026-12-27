@@ -23,7 +23,7 @@ const { rules, action, seq, step, everyone } = define<{
 }>({ zones: [down] }).withNodes(defaultNodes);
 
 export const choose = action("choose", {
-  enumerate: () => SHAPES.map((shape) => ({ shape })),
+  legal: () => SHAPES.map((shape) => ({ shape })),
   execute: (tx, { shape }, actor) =>
     void tx.create(card, { shape }, down.of(actor)),
 });

@@ -39,7 +39,7 @@ const LINES = [0, 1, 2, 3, 4];
 
 export const take = action("take", {
   // Every non-empty factory, into any of the actor's lines
-  enumerate: (s) =>
+  legal: (s) =>
     s
       .zones(factory)
       .map((_, i) => i)

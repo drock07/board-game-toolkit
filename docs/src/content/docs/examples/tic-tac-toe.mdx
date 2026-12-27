@@ -36,8 +36,8 @@ decided, a step records the result, and a prompt labelled "Play again" waits.
 - **The last prompt**: `again` has no args and changes nothing. Answering it
   ends the `seq`, and the loop starts the next game.
 
-**The computer is a bot.** A bot is a function from its legal inputs and its
-own view to one of those inputs. This one scores every legal placement with
+**The computer is a bot.** A bot is a function that gets its own view and
+legal moves, and returns an input. This one scores every legal placement with
 minimax and picks among the best with its own seeded `random`:
 
 <Source file="games/tic-tac-toe/bots.ts" region="bot" />

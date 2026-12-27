@@ -1,5 +1,6 @@
 import type {
   EffectRef,
+  InputOf,
   PlayerId,
   State,
   View,
@@ -9,6 +10,7 @@ import type {
   Viewer,
 } from "@drock07/board-game-toolkit-engine/table";
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -40,14 +42,28 @@ export function useScreen<V, Actions>(
 
 /** A seat's snapshot, with what's needed to play and listen as that seat. */
 export interface UseSeatResult<V, Actions> extends SeatSnapshot<V, Actions> {
-  /** Plays an input. Resolves with why it was rejected, or undefined if it was played. */
+  /**
+   * Makes a move as this seat's player. Resolves with why it was rejected, or
+   * undefined if it was played.
+   *
+   * @example
+   * seat.play(pass);
+   * seat.play(placeMark, { index: 4 }); // the same args as `can`
+   */
+  play: <Args extends readonly unknown[]>(
+    action: {
+      readonly by: (player: PlayerId, ...args: Args) => InputOf<Actions>;
+    },
+    ...args: Args
+  ) => Promise<string | undefined>;
+  /** Plays an input you already have, such as one from `allMoves`. Resolves as `play` does. */
   submit: GameScreen<V, Actions>["submit"];
   /** The screen it's on. */
   screen: GameScreen<V, Actions>;
 }
 
 /**
- * One seat's view, legal inputs and events, by player id or `"spectator"`.
+ * One seat's view, legal moves and events, by player id or `"spectator"`.
  * Use it for as many seats as you like at once, and pass another `player`
  * to show another seat. Throws until the screen's status is `"started"`.
  *
@@ -64,9 +80,13 @@ export function useSeat<V, Actions>(
 ): UseSeatResult<V, Actions> {
   const read = () => screen.getSeat(player);
   const snapshot = useSyncExternalStore(screen.subscribe, read, read);
+  const play = useCallback<UseSeatResult<V, Actions>["play"]>(
+    (action, ...args) => screen.submit(action.by(player, ...args)),
+    [screen, player],
+  );
   return useMemo(
-    () => ({ ...snapshot, submit: screen.submit, screen }),
-    [screen, snapshot],
+    () => ({ ...snapshot, play, submit: screen.submit, screen }),
+    [screen, snapshot, play],
   );
 }
 

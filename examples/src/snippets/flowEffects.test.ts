@@ -4,13 +4,14 @@ import {
   apply,
   defaultNodes,
   define,
+  describeMoves,
   entity,
   init,
-  legalInputs,
   view,
   viewEvents,
   zone,
 } from "@drock07/board-game-toolkit-engine";
+import { allMoves } from "@drock07/board-game-toolkit-engine/generate";
 import { applyOrThrow } from "@drock07/board-game-toolkit-engine/testing";
 import { expect, test } from "vitest";
 import { ambush, draw } from "./flowEffects";
@@ -53,10 +54,9 @@ test("the Trap enters, causes a strike, and the game-wide ability asks its targe
   expect(view(ambush, state, "p2").waiting).toEqual([
     { label: "Drink a potion?", actors: ["p1"] },
   ]);
-  expect(legalInputs(ambush, state, "p1").map((i) => i.action)).toEqual([
-    "drink",
-    "endure",
-  ]);
+  expect(
+    allMoves(describeMoves(ambush, state, "p1")).map((i) => i.action),
+  ).toEqual(["drink", "endure"]);
 
   // Drinking sets the live data's damage to 0 before the strike resolves
   const drank = applyOrThrow(ambush, state, drink.by("p1"));

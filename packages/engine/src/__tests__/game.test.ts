@@ -1,12 +1,13 @@
 import { assert, test } from "vitest";
+import { allMoves } from "../generate.js";
 import {
   actors,
   check,
   current,
   defaultNodes,
   define,
+  describeMoves,
   init,
-  legalInputs,
   view,
 } from "../index.js";
 import { applyOrThrow, fuzz } from "../testing/index.js";
@@ -44,11 +45,11 @@ test("everyone may bid, in any order, once each", () => {
   assert.strictEqual(current(sealedBids, s), "ann");
   for (const p of players)
     assert.strictEqual(
-      legalInputs(sealedBids, s, p).length,
+      allMoves(describeMoves(sealedBids, s, p)).length,
       STARTING_COINS + 1,
     );
   assert.strictEqual(
-    legalInputs(sealedBids, s).length,
+    allMoves(describeMoves(sealedBids, s)).length,
     3 * (STARTING_COINS + 1),
   );
   assert.strictEqual(
@@ -61,7 +62,7 @@ test("everyone may bid, in any order, once each", () => {
     check(sealedBids, s, place.by("bob", { amount: 4 })),
     "bob has nothing to do right now",
   );
-  assert.deepEqual(legalInputs(sealedBids, s, "bob"), []);
+  assert.deepEqual(allMoves(describeMoves(sealedBids, s, "bob")), []);
   // Only bob can see bob's bid
   // Views key entities by ref; a bid keeps its ref until a shuffle
   const bobsBid = s.entities[s.zones[sealed.of("bob").id]![0]!]!.ref;
@@ -116,7 +117,7 @@ test("types", () => {
   const s = init(sealedBids, { players, seed: "t" });
   // @ts-expect-error -- amount is a number
   place.by("ann", { amount: "3" });
-  const inputs = legalInputs(sealedBids, s, "ann");
+  const inputs = allMoves(describeMoves(sealedBids, s, "ann"));
   const n: number = inputs[0]!.args.amount;
   void n;
 });

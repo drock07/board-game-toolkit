@@ -1,4 +1,5 @@
 import type { PlayerId, State } from "@drock07/board-game-toolkit-engine";
+import { countMoves } from "@drock07/board-game-toolkit-engine/generate";
 import {
   flowActivity,
   type GraphGame,
@@ -119,7 +120,7 @@ function Actions({ g }: { g: FrameGame }) {
     return <p className="text-sm text-subtle">Playing back events…</p>;
   if (g.view.status === "finished")
     return <p className="text-sm text-subtle">The game is over.</p>;
-  if (!g.legal.length && !g.ranges.length) {
+  if (!g.moves.length) {
     const others = g.view.waiting
       .map((w) => `${w.actors.join(", ")}${w.label ? ` (${w.label})` : ""}`)
       .join("; ");
@@ -131,10 +132,9 @@ function Actions({ g }: { g: FrameGame }) {
   }
   // The viewer's legal actions, each with how many ways it can be taken
   const counts = new Map<string, number>();
-  for (const i of g.legal)
-    counts.set(i.action, (counts.get(i.action) ?? 0) + 1);
+  for (const m of g.moves)
+    counts.set(m.action, (counts.get(m.action) ?? 0) + countMoves([m]));
   const mine = g.view.waiting.find((w) => w.actors.includes(g.viewer));
-  const ranged = new Set(g.ranges.map((i) => i.action));
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {mine?.label && (
@@ -144,11 +144,6 @@ function Actions({ g }: { g: FrameGame }) {
         <Chip key={action} on>
           {action}
           {n > 1 ? ` ×${n}` : ""}
-        </Chip>
-      ))}
-      {[...ranged].map((action) => (
-        <Chip key={`range ${action}`} on>
-          {action} (range)
         </Chip>
       ))}
     </div>

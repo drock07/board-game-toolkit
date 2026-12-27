@@ -1,5 +1,10 @@
 // @vitest-environment jsdom
-import { check, init, legalMoves } from "@drock07/board-game-toolkit-engine";
+import {
+  ask,
+  check,
+  describeMoves,
+  init,
+} from "@drock07/board-game-toolkit-engine";
 import { GameTable } from "@drock07/board-game-toolkit-engine/table";
 import {
   applyOrThrow,
@@ -30,11 +35,8 @@ test("how many you may take depends on the stack", () => {
   );
   s = applyOrThrow(nim, s, take.by("a", { stack: 0, count: 3 }));
   // An empty stack isn't offered
-  expect(
-    legalMoves(nim, s, "b")
-      .ranges.filter(take.isRanged)
-      .map((r) => r.args.stack),
-  ).toEqual([1, 2]);
+  const { can } = ask(describeMoves(nim, s, "b"));
+  expect([0, 1, 2].filter((stack) => can(take, { stack }))).toEqual([1, 2]);
   const report = fuzz(nim, { seeds: 30, players, maxInputs: 20 });
   expect(report).toMatchObject({ failures: [], finished: 30 });
 });

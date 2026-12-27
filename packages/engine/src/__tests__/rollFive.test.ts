@@ -1,5 +1,12 @@
 import { assert, test } from "vitest";
-import { current, defaultNodes, define, init, legalInputs } from "../index.js";
+import { allMoves } from "../generate.js";
+import {
+  current,
+  defaultNodes,
+  define,
+  describeMoves,
+  init,
+} from "../index.js";
 import { applyOrThrow, fuzz, randomBot } from "../testing/index.js";
 import {
   CATEGORIES,
@@ -27,12 +34,14 @@ test("the turn node lowers with its limits and first-answer rule", () => {
 test("you must roll first, may roll three times, and hold between rolls", () => {
   let s = init(rollFive, { players, seed: "r" });
   assert.strictEqual(s.zones[dice.id]!.length, 5);
-  assert.deepEqual(legalInputs(rollFive, s), [roll.by("ann")]);
+  assert.deepEqual(allMoves(describeMoves(rollFive, s)), [roll.by("ann")]);
   s = applyOrThrow(rollFive, s, roll.by("ann"));
-  const kinds = new Set(legalInputs(rollFive, s).map((i) => i.action));
+  const kinds = new Set(
+    allMoves(describeMoves(rollFive, s)).map((i) => i.action),
+  );
   assert.deepEqual([...kinds].sort(), ["hold", "roll", "score"]);
   assert.strictEqual(
-    legalInputs(rollFive, s).filter(score.is).length,
+    allMoves(describeMoves(rollFive, s)).filter(score.is).length,
     CATEGORIES.length,
   );
   const held = s.zones[dice.id]![0]!;
@@ -46,7 +55,10 @@ test("you must roll first, may roll three times, and hold between rolls", () => 
     "a held die keeps its value",
   );
   s = applyOrThrow(rollFive, s, roll.by("ann"));
-  assert.ok(!legalInputs(rollFive, s).some(roll.is), "no fourth roll");
+  assert.ok(
+    !allMoves(describeMoves(rollFive, s)).some(roll.is),
+    "no fourth roll",
+  );
   const frame = s.flow.find((f) => f.id === "turn")!;
   assert.deepEqual(frame.data, { answers: 4, counts: { roll: 3, hold: 1 } });
   assert.strictEqual(current(rollFive, s), "ann");
@@ -70,7 +82,7 @@ test("scoring ends the turn, clears holds, and the next turn starts fresh", () =
     ),
   );
   assert.strictEqual(current(rollFive, s), "bob");
-  assert.deepEqual(legalInputs(rollFive, s), [roll.by("bob")]);
+  assert.deepEqual(allMoves(describeMoves(rollFive, s)), [roll.by("bob")]);
   assert.strictEqual(
     s.flow.find((f) => f.id === "turn")!.data,
     undefined,
@@ -108,7 +120,11 @@ test("thirteen rounds each, then totals", () => {
   let s = init(rollFive, { players, seed: "full" });
   const bot = randomBot("full");
   while (s.status === "running")
-    s = applyOrThrow(rollFive, s, bot(legalInputs(rollFive, s)) as never);
+    s = applyOrThrow(
+      rollFive,
+      s,
+      bot({ moves: describeMoves(rollFive, s) }) as never,
+    );
   const result = s.result as { totals: Record<string, number> };
   for (const p of players) {
     assert.ok(

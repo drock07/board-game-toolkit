@@ -52,7 +52,7 @@ export default function PlusTwo() {
   const turnOf = waitsOn(TURN_LABEL)[0];
   // What the viewer is asked: their turn, the +2 window, or to play again
   const mine = new Set(
-    g.legal.length
+    g.moves.length
       ? g.view.waiting
           .filter((w) => w.actors.includes(g.viewer))
           .map((w) => w.label)
@@ -61,22 +61,15 @@ export default function PlusTwo() {
   const myTurn = mine.has(TURN_LABEL);
   const inWindow = mine.has(WINDOW_LABEL);
   // A selected card is played or stacked, whichever is open
-  const inputFor = (id: string) =>
-    g.legal.filter(game.playCard.is).find((i) => i.args.card === id) ??
-    g.legal.filter(game.stackPlusTwo.is).find((i) => i.args.card === id);
-  const chosen = selected && inputFor(selected) ? selected : null;
-  const draw = g.legal.find(game.drawCard.is);
-  const pass = g.legal.find(game.pass.is);
-  const accept = g.legal.find(game.accept.is);
-  const again = g.legal.find(game.again.is);
+  const playFor = (card: string) =>
+    [game.playCard, game.stackPlusTwo].find((a) => g.can(a, { card }));
+  const chosen = selected && playFor(selected) ? selected : null;
   const penalty = vars.penalty ?? 0;
 
   const play = () => {
-    const input = chosen && inputFor(chosen);
-    if (input) {
-      setSelected(null);
-      void g.submit(input);
-    }
+    if (!chosen) return;
+    setSelected(null);
+    void g.play(playFor(chosen)!, { card: chosen });
   };
 
   return (
@@ -103,10 +96,10 @@ export default function PlusTwo() {
               Stack +2
             </Button>
           )}
-          {accept && (
+          {g.can(game.accept) && (
             <Button
               variant={inWindow ? "secondary" : "primary"}
-              onClick={() => g.submit(accept)}
+              onClick={() => g.play(game.accept)}
             >
               Take +{penalty}
             </Button>
@@ -116,10 +109,15 @@ export default function PlusTwo() {
               <Button variant="primary" disabled={!chosen} onClick={play}>
                 Play card
               </Button>
-              <Button disabled={!draw} onClick={() => draw && g.submit(draw)}>
+              <Button
+                disabled={!g.can(game.drawCard)}
+                onClick={() => g.play(game.drawCard)}
+              >
                 Draw
               </Button>
-              {pass && <Button onClick={() => g.submit(pass)}>Pass</Button>}
+              {g.can(game.pass) && (
+                <Button onClick={() => g.play(game.pass)}>Pass</Button>
+              )}
             </>
           )}
         </>
@@ -206,7 +204,7 @@ export default function PlusTwo() {
             if (!c.entity) return <CardBack size="md" color={BACK} />;
             const card = c.entity.props;
             const id = c.entity.id;
-            const playable = !!inputFor(id);
+            const playable = !!playFor(id);
             return (
               <button
                 type="button"
@@ -229,7 +227,7 @@ export default function PlusTwo() {
           {me === "p1" ? "Your hand" : `${name(me)}'s hand`} ({hand.length})
         </span>
       </div>
-      {again && !g.playing && (
+      {g.can(game.again) && !g.playing && (
         <Overlay>
           <div className="flex flex-col gap-1.5">
             <div className="eyebrow">Game over</div>
@@ -241,7 +239,7 @@ export default function PlusTwo() {
                   : "No winner."}
             </div>
           </div>
-          <Button variant="primary" onClick={() => again && g.submit(again)}>
+          <Button variant="primary" onClick={() => g.play(game.again)}>
             Play again
           </Button>
         </Overlay>

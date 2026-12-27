@@ -1,13 +1,14 @@
 import {
   actors,
   apply,
+  describeMoves,
   init,
-  legalInputs,
   randomBot,
   replayInputs,
   view,
   type State,
 } from "@drock07/board-game-toolkit-engine";
+import { allMoves } from "@drock07/board-game-toolkit-engine/generate";
 import {
   applyOrThrow,
   hashState,
@@ -35,9 +36,9 @@ describe("sealed bids", () => {
     expect(actors(sealedBids, s)).toEqual(players);
     expect(s.vars.lot).not.toBeNull();
     // Each player can bid 0 to 10, once
-    expect(legalInputs(sealedBids, s, "p2")).toHaveLength(11);
+    expect(allMoves(describeMoves(sealedBids, s, "p2"))).toHaveLength(11);
     const after = applyOrThrow(sealedBids, s, placeBid.by("p2", { amount: 3 }));
-    expect(legalInputs(sealedBids, after, "p2")).toEqual([]);
+    expect(allMoves(describeMoves(sealedBids, after, "p2"))).toEqual([]);
     expect(apply(sealedBids, after, placeBid.by("p2", { amount: 1 })).ok).toBe(
       false,
     );

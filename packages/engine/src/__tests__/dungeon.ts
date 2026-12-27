@@ -293,7 +293,7 @@ export const dungeonCrawl = rules({
           turn(
             {},
             action("move", {
-              enumerate: (s) =>
+              legal: (s) =>
                 NEIGHBORS.map(([dr, dc]) => ({
                   row: s.vars.player.row + dr,
                   col: s.vars.player.col + dc,
@@ -305,7 +305,7 @@ export const dungeonCrawl = rules({
               },
             }),
             action("useItem", {
-              enumerate: (s) =>
+              legal: (s) =>
                 s.vars.player.inventory.flatMap((item, index) =>
                   item.type === "healthPotion" ? [{ index }] : [],
                 ),

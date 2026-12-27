@@ -100,7 +100,7 @@ const someHandEmpty = (s: Reader<Vars>) =>
 
 // #region actions
 export const playCard = action("playCard", {
-  enumerate: (s, actor) => playable(s, actor).map((e) => ({ card: e.id })),
+  legal: (s, actor) => playable(s, actor).map((e) => ({ card: e.id })),
   execute: (tx, { card: id }, actor) => discardCard(tx, id, actor),
 });
 
@@ -123,7 +123,7 @@ export const pass = action("pass", {
 });
 
 export const stackPlusTwo = action("stackPlusTwo", {
-  enumerate: (s, actor) => plusTwos(s, actor).map((e) => ({ card: e.id })),
+  legal: (s, actor) => plusTwos(s, actor).map((e) => ({ card: e.id })),
   execute: (tx, { card: id }, actor) => discardCard(tx, id, actor),
 });
 

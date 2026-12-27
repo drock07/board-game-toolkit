@@ -10,35 +10,14 @@
       "player": "p1",
       "action": "placeBid",
       "args": {
-        "amount": 6
-      }
-    },
-    {
-      "player": "p2",
-      "action": "placeBid",
-      "args": {
         "amount": 7
       }
     },
     {
-      "player": "p3",
-      "action": "placeBid",
-      "args": {
-        "amount": 6
-      }
-    },
-    {
-      "player": "p1",
-      "action": "placeBid",
-      "args": {
-        "amount": 4
-      }
-    },
-    {
       "player": "p2",
       "action": "placeBid",
       "args": {
-        "amount": 3
+        "amount": 4
       }
     },
     {
@@ -52,21 +31,42 @@
       "player": "p1",
       "action": "placeBid",
       "args": {
-        "amount": 7
+        "amount": 2
       }
     },
     {
       "player": "p2",
       "action": "placeBid",
       "args": {
-        "amount": 1
+        "amount": 9
       }
     },
     {
       "player": "p3",
       "action": "placeBid",
       "args": {
+        "amount": 1
+      }
+    },
+    {
+      "player": "p1",
+      "action": "placeBid",
+      "args": {
+        "amount": 3
+      }
+    },
+    {
+      "player": "p2",
+      "action": "placeBid",
+      "args": {
         "amount": 0
+      }
+    },
+    {
+      "player": "p3",
+      "action": "placeBid",
+      "args": {
+        "amount": 1
       }
     },
     {
@@ -77,14 +77,35 @@
       "player": "p1",
       "action": "placeBid",
       "args": {
-        "amount": 9
+        "amount": 2
       }
     },
     {
       "player": "p2",
       "action": "placeBid",
       "args": {
-        "amount": 9
+        "amount": 0
+      }
+    },
+    {
+      "player": "p3",
+      "action": "placeBid",
+      "args": {
+        "amount": 2
+      }
+    },
+    {
+      "player": "p1",
+      "action": "placeBid",
+      "args": {
+        "amount": 0
+      }
+    },
+    {
+      "player": "p2",
+      "action": "placeBid",
+      "args": {
+        "amount": 6
       }
     },
     {
@@ -98,42 +119,21 @@
       "player": "p1",
       "action": "placeBid",
       "args": {
+        "amount": 1
+      }
+    },
+    {
+      "player": "p2",
+      "action": "placeBid",
+      "args": {
         "amount": 0
       }
     },
     {
-      "player": "p2",
-      "action": "placeBid",
-      "args": {
-        "amount": 9
-      }
-    },
-    {
       "player": "p3",
       "action": "placeBid",
       "args": {
-        "amount": 2
-      }
-    },
-    {
-      "player": "p1",
-      "action": "placeBid",
-      "args": {
         "amount": 1
-      }
-    },
-    {
-      "player": "p2",
-      "action": "placeBid",
-      "args": {
-        "amount": 1
-      }
-    },
-    {
-      "player": "p3",
-      "action": "placeBid",
-      "args": {
-        "amount": 4
       }
     },
     {
@@ -144,21 +144,21 @@
       "player": "p1",
       "action": "placeBid",
       "args": {
-        "amount": 2
+        "amount": 4
       }
     },
     {
       "player": "p2",
       "action": "placeBid",
       "args": {
-        "amount": 7
+        "amount": 2
       }
     },
     {
       "player": "p3",
       "action": "placeBid",
       "args": {
-        "amount": 0
+        "amount": 3
       }
     },
     {
@@ -172,67 +172,88 @@
       "player": "p2",
       "action": "placeBid",
       "args": {
+        "amount": 4
+      }
+    },
+    {
+      "player": "p3",
+      "action": "placeBid",
+      "args": {
+        "amount": 2
+      }
+    },
+    {
+      "player": "p1",
+      "action": "placeBid",
+      "args": {
+        "amount": 6
+      }
+    },
+    {
+      "player": "p2",
+      "action": "placeBid",
+      "args": {
         "amount": 0
       }
     },
     {
       "player": "p3",
+      "action": "placeBid",
+      "args": {
+        "amount": 8
+      }
+    },
+    {
+      "player": "p1",
+      "action": "again"
+    },
+    {
+      "player": "p1",
+      "action": "placeBid",
+      "args": {
+        "amount": 7
+      }
+    },
+    {
+      "player": "p2",
       "action": "placeBid",
       "args": {
         "amount": 10
       }
     },
     {
-      "player": "p1",
-      "action": "placeBid",
-      "args": {
-        "amount": 0
-      }
-    },
-    {
-      "player": "p2",
-      "action": "placeBid",
-      "args": {
-        "amount": 3
-      }
-    },
-    {
       "player": "p3",
-      "action": "placeBid",
-      "args": {
-        "amount": 0
-      }
-    },
-    {
-      "player": "p1",
-      "action": "again"
-    },
-    {
-      "player": "p1",
       "action": "placeBid",
       "args": {
         "amount": 5
       }
     },
     {
-      "player": "p2",
+      "player": "p1",
       "action": "placeBid",
       "args": {
         "amount": 3
       }
     },
     {
+      "player": "p2",
+      "action": "placeBid",
+      "args": {
+        "amount": 0
+      }
+    },
+    {
       "player": "p3",
       "action": "placeBid",
       "args": {
-        "amount": 1
+        "amount": 3
       }
     },
     {
       "player": "p1",
       "action": "placeBid",
       "args": {
-        "amount": 4
+        "amount": 1
       }
     },
     {
@@ -246,28 +267,7 @@
       "player": "p3",
       "action": "placeBid",
       "args": {
-        "amount": 0
-      }
-    },
-    {
-      "player": "p1",
-      "action": "placeBid",
-      "args": {
-        "amount": 0
-      }
-    },
-    {
-      "player": "p2",
-      "action": "placeBid",
-      "args": {
-        "amount": 0
-      }
-    },
-    {
-      "player": "p3",
-      "action": "placeBid",
-      "args": {
-        "amount": 1
+        "amount": 6
       }
     },
     {

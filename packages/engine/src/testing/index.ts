@@ -4,44 +4,36 @@
  *
  * @module @drock07/board-game-toolkit-engine/testing
  */
+import { ask, expandEntry, hasRange, type Moves } from "../describe.js";
+import { randomMove } from "../generate.js";
 import { isPlainJson, jsonEqual, stableStringify } from "../json.js";
 import {
   actors,
   apply,
   check,
+  describeMoves,
   init,
-  legalMoves,
   type InitOptions,
 } from "../play.js";
-import { fillRanges, type RangedInput } from "../ranges.js";
-import { seededRandom, type Random } from "../rng.js";
+import { seededRandom } from "../rng.js";
 import { hashJson } from "../serialize.js";
+import type { BotTurn } from "../table/table.js";
 import type {
   GameDef,
   GameEvent,
   PlayerId,
   RawInput,
   State,
-  View,
   ViewEvent,
 } from "../types.js";
 import { replay, view, viewEvents } from "../views.js";
 import { canSee } from "../zones.js";
 
-/** A bot that picks uniformly from the moves it's given, then a number for each range, seeded. */
+/** A bot that plays `randomMove`, seeded. */
 export function randomBot(seed: string) {
   const random = seededRandom(seed);
-  return <I extends RawInput>(
-    legal: readonly I[],
-    ctx?: { ranges?: readonly RangedInput[] },
-  ): I => {
-    const i = random.int(legal.length + (ctx?.ranges?.length ?? 0));
-    if (i < legal.length) return legal[i]!;
-    return fillRanges(
-      ctx!.ranges![i - legal.length]!,
-      (r) => r.min + random.int(r.max - r.min + 1),
-    ) as unknown as I;
-  };
+  return <I extends RawInput>({ moves }: { moves: Moves<I> }): I =>
+    randomMove(moves, random);
 }
 
 /** Every entity a player may not see must be a placeholder in their view. */
@@ -137,7 +129,7 @@ export function fuzz<V>(
       ? Array.from({ length: opts.seeds }, (_, i) => `fuzz-${i}`)
       : opts.seeds;
   for (const seed of seeds) {
-    const bot = randomBot(seed);
+    const random = seededRandom(seed);
     let s: State<V> = init(game, { players: opts.players, seed });
     let step = 0;
     try {
@@ -147,24 +139,24 @@ export function fuzz<V>(
         step < opts.maxInputs && s.status === "running";
         step++, inputs++
       ) {
-        const { legal: complete, ranges } = legalMoves(game, s);
-        // Both ends of every range are checked, and played as often as the rest
-        const legal = [
-          ...complete,
-          ...ranges.flatMap((r) => [
-            fillRanges(r, (x) => x.min),
-            fillRanges(r, (x) => x.max),
-          ]),
-        ];
+        const moves = describeMoves(game, s);
+        // Every move, but only both ends of each range, which are often played
+        const legal = moves.flatMap((m) =>
+          expandEntry(m.args, true).map((args) => ({ ...m, args })),
+        );
         if (legal.length === 0) throw new Error("No legal input");
         for (const input of legal) {
           const ok = check(game, s, input);
           if (ok !== true)
             throw new Error(
-              `legalInputs offered an input check rejects: ${ok}`,
+              `describeMoves offers an input check rejects: ${ok}`,
             );
         }
-        const out = apply(game, s, bot(legal, { ranges }));
+        const input =
+          moves.some((m) => hasRange(m.args)) && random.int(4) === 0
+            ? random.pick(legal)
+            : randomMove(moves, random);
+        const out = apply(game, s, input);
         if (!out.ok) throw new Error(out.reason);
         checkEvents(game, s, out.events, out.state);
         s = out.state;
@@ -246,19 +238,8 @@ export function record<V>(
 
 // --- Bots in tests -------------------------------------------------------------
 
-/**
- * Picks a seat's input from its legal ones. The same shape as the React
- * host's bots, but synchronous, so tests can play whole games.
- */
-export type SyncBot<V, I> = (
-  legal: readonly I[],
-  ctx: {
-    view: View<V>;
-    player: PlayerId;
-    random: Random;
-    ranges: readonly RangedInput[];
-  },
-) => I;
+/** A `Bot` that answers at once, so tests can play whole games. It works at a table too. */
+export type SyncBot<V, I> = (turn: BotTurn<V, I>) => I;
 
 /**
  * Plays `game` with bots: one for every seat, or one per seat by id. Stops
@@ -284,24 +265,22 @@ export function playBots<V, I extends RawInput>(
     // The first bot seat that may act and has something legal to do: in an
     // `anyone` window, seats with nothing to answer are still actors
     let player: PlayerId | undefined;
-    let legal: I[] = [];
-    let ranges: RangedInput[] = [];
+    let moves: Moves<I> = [];
     for (const p of actors(game, s)) {
       if (!botFor(p)) continue;
-      const moves = legalMoves(game, s, p);
-      legal = moves.legal as I[];
-      ranges = moves.ranges;
-      if (legal.length || ranges.length) {
+      moves = describeMoves(game, s, p) as Moves<I>;
+      if (moves.length) {
         player = p;
         break;
       }
     }
     if (player === undefined) break;
-    const input = botFor(player)!(legal, {
+    const input = botFor(player)!({
       view: view(game, s, player),
       player,
       random,
-      ranges,
+      moves,
+      ...ask(moves),
     });
     const out = apply(game, s, input);
     if (!out.ok)

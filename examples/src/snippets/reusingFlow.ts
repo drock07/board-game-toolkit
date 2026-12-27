@@ -16,7 +16,7 @@ const { rules, action, everyone, seq, step } =
   define<Vars>().withNodes(defaultNodes);
 
 export const bid = action("bid", {
-  enumerate: () => [0, 1, 2, 3].map((amount) => ({ amount })),
+  legal: () => [0, 1, 2, 3].map((amount) => ({ amount })),
   execute: (tx, { amount }, actor) => void (tx.vars.bids[actor] = amount),
 });
 

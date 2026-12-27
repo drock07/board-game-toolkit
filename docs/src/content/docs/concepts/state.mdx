@@ -60,7 +60,7 @@ until it's read: `factory.at(99)` is fine on its own, and
 
 ## Reading state
 
-Conditions, `enumerate` and `validate` get a **reader**, `s`: the game as it is
+Conditions, `legal` and `validate` get a **reader**, `s`: the game as it is
 now, read-only.
 
 | Read                       | What it gives you                                                                            |
@@ -74,7 +74,7 @@ now, read-only.
 | `s.entity(id)`             | One entity, by id. Narrow it with its type, `card.is(e)`, to read its props.                 |
 | `turnNode.shown(s)`        | What a running node shows. See [What nodes show](/board-game-toolkit/reference/flow/shown/). |
 
-`enumerate` and `validate` also get the `actor` as an argument. Prefer it to
+`legal` and `validate` also get the `actor` as an argument. Prefer it to
 `s.actor` there: it's always the player who's acting, even when several may.
 
 ## Changing state: transactions

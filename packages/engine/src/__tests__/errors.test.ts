@@ -2,19 +2,20 @@
 // `GameDefinitionError`s except a host's wrong player count (a RangeError);
 // an illegal input is never thrown.
 import { assert, test } from "vitest";
+import { allMoves } from "../generate.js";
 import {
   AbilityLoopError,
   apply,
   check,
   defaultNodes,
   define,
+  describeMoves,
   entity,
   FlowEndedWithoutEndError,
   FlowStuckError,
   type Game,
   GameDefinitionError,
   init,
-  legalInputs,
   RulesError,
   UnhandledOutcomeError,
   zone,
@@ -241,7 +242,7 @@ test("args naming something that doesn't exist are rejected, not thrown", () => 
     zones: [deck, hand, slot],
   }).withNodes(defaultNodes);
   const place = action("place", {
-    enumerate: (s) =>
+    legal: (s) =>
       s.zones(slot).flatMap((z, index) => (s.count(z) ? [] : [{ index }])),
     execute() {},
   });
@@ -258,7 +259,7 @@ test("rules code that throws while deciding what's legal is a rules bug", () => 
   const { rules, action, prompt } = core();
   const undeclared = zone("undeclared", { holds: card });
   const play = action("play", {
-    enumerate: (s) => (s.count(undeclared) ? [] : [{ n: 1 }]),
+    legal: (s) => (s.count(undeclared) ? [] : [{ n: 1 }]),
     execute() {},
   });
   const pass = action("pass", {
@@ -270,20 +271,20 @@ test("rules code that throws while deciding what's legal is a rules bug", () => 
   const re = /Unknown zone "undeclared"/;
   throwsA(() => apply(game, s, play.by("ann", { n: 1 })), RulesError, re);
   throwsA(() => apply(game, s, pass.by("ann")), RulesError, re);
-  throwsA(() => legalInputs(game, s), RulesError, re);
+  throwsA(() => allMoves(describeMoves(game, s)), RulesError, re);
 });
 
-test("an action can't have both an enumerate and a validate", () => {
+test("an action can't have both a legal and a validate", () => {
   const { action } = core();
   throwsA(
     () =>
       action("play", {
-        enumerate: () => [{ n: 1 }],
-        // @ts-expect-error -- enumerate alone decides
+        legal: () => [{ n: 1 }],
+        // @ts-expect-error -- legal alone decides
         validate: () => true,
         execute() {},
       }),
     GameDefinitionError,
-    /"play" has both an enumerate and a validate/,
+    /"play" has both a legal and a validate/,
   );
 });

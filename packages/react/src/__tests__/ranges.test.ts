@@ -13,7 +13,7 @@ const { rules, action, loop, turns, prompt } = define<{ pot: number }>({
   zones: [],
 }).withNodes(defaultNodes);
 const bet = action("bet", {
-  enumerate: () => [{ amount: range(1, 100) }],
+  legal: () => [{ amount: range(1, 100) }],
   execute: (tx, { amount }) => void (tx.vars.pot += amount),
 });
 const game = rules({
@@ -38,12 +38,9 @@ test("a seat gets its bounds, and a bot with only ranges still moves", async () 
   await vi.advanceTimersByTimeAsync(0);
 
   const you = screen.getSeat("you");
-  expect(you.legal).toEqual([]);
-  expect(you.ranges.find(bet.isRanged)?.args.amount).toMatchObject({
-    min: 1,
-    max: 100,
-  });
-  expect(screen.getSeat("bot").ranges).toEqual([]);
+  expect(you.range(bet, "amount")).toEqual({ min: 1, max: 100 });
+  expect(you.can(bet, { amount: 101 })).toBe(false);
+  expect(screen.getSeat("bot").moves).toEqual([]);
   expect(screen.getSnapshot().actors).toEqual(["you"]);
 
   expect(await screen.submit(bet.by("you", { amount: 101 }))).toBe(
@@ -52,9 +49,9 @@ test("a seat gets its bounds, and a bot with only ranges still moves", async () 
   expect(await screen.submit(bet.by("you", { amount: 37 }))).toBeUndefined();
   await vi.advanceTimersByTimeAsync(0);
   expect(table.state.vars.pot).toBe(37);
-  expect(screen.getSeat("you").ranges).toEqual([]);
+  expect(screen.getSeat("you").can(bet)).toBe(false);
 
   await vi.advanceTimersByTimeAsync(20);
   expect(table.state.vars.pot).toBeGreaterThan(37);
-  expect(screen.getSeat("you").ranges).toHaveLength(1);
+  expect(screen.getSeat("you").can(bet)).toBe(true);
 });

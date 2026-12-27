@@ -1,4 +1,5 @@
 import type {
+  Moves,
   PlayerId,
   State,
   View,
@@ -20,8 +21,7 @@ export const EntryContext = createContext<CatalogEntry | null>(null);
 export interface FrameGame {
   view: View<unknown>;
   state: State<unknown>;
-  legal: readonly { action: string }[];
-  ranges: readonly { action: string }[];
+  moves: Moves;
   playing: boolean;
   viewer: PlayerId;
   log: readonly ViewEvent<unknown>[];
@@ -38,10 +38,9 @@ export interface FrameGame {
 function status(g: FrameGame): { label: string; mine: boolean } {
   if (g.playing) return { label: "playing back", mine: false };
   if (g.view.status === "finished") return { label: "finished", mine: false };
-  const mine =
-    g.legal.length || g.ranges.length
-      ? g.view.waiting.find((w) => w.actors.includes(g.viewer))
-      : undefined;
+  const mine = g.moves.length
+    ? g.view.waiting.find((w) => w.actors.includes(g.viewer))
+    : undefined;
   if (mine) return { label: mine.label ?? "your move", mine: true };
   const other = g.view.waiting[0];
   if (other)

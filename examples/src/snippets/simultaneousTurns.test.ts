@@ -3,12 +3,13 @@ import {
   actors,
   defaultNodes,
   define,
+  describeMoves,
   init,
-  legalInputs,
   turnNode,
   view,
   type State,
 } from "@drock07/board-game-toolkit-engine";
+import { allMoves } from "@drock07/board-game-toolkit-engine/generate";
 import { applyOrThrow, fuzz } from "@drock07/board-game-toolkit-engine/testing";
 import { expect, test } from "vitest";
 import { game as rollAtOnce } from "../demos/simultaneous";
@@ -17,7 +18,7 @@ import { drawAtOnce, drawAtOnceHeld, type Vars } from "./simultaneousTurns";
 
 const players = ["ann", "bob"];
 const actionsOf = (g: typeof drawAtOnce, s: State<Vars>, p: string): string[] =>
-  legalInputs(g, s, p)
+  allMoves(describeMoves(g, s, p))
     .map((i) => i.action)
     .sort();
 

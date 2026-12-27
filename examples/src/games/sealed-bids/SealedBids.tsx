@@ -44,7 +44,8 @@ export default function SealedBids() {
 
   const { vars, players } = g.view;
   const me = players.includes(g.viewer) ? g.viewer : null;
-  const bids = g.legal.filter(game.placeBid.is);
+  // The rules allow a range; a button for each is this page's choice
+  const most = g.range(game.placeBid, "amount")?.max;
   // #region waiting
   const waitingOn = new Set(
     g.view.waiting
@@ -55,7 +56,6 @@ export default function SealedBids() {
   const { coins, won } = vars;
   const scored = { coins, won };
   const lotsLeft = vars.items.length + (vars.lot ? 1 : 0);
-  const again = g.legal.find(game.again.is);
   const over = g.view.waiting.some((w) => w.label === "Play again");
   const result = vars.lastResult;
 
@@ -73,18 +73,18 @@ export default function SealedBids() {
         </>
       }
       actions={
-        bids.length ? (
+        most !== undefined ? (
           <div className="flex flex-col items-center gap-2">
             <span className="eyebrow">Your sealed bid</span>
             <div className="flex flex-wrap justify-center gap-2">
-              {bids.map((input) => {
-                const { amount } = input.args;
-                return (
-                  <OptionButton key={amount} onClick={() => g.submit(input)}>
-                    {amount}
-                  </OptionButton>
-                );
-              })}
+              {Array.from({ length: most + 1 }, (_, amount) => (
+                <OptionButton
+                  key={amount}
+                  onClick={() => g.play(game.placeBid, { amount })}
+                >
+                  {amount}
+                </OptionButton>
+              ))}
             </div>
           </div>
         ) : me && waitingOn.size ? (
@@ -194,7 +194,7 @@ export default function SealedBids() {
                 </li>
               ))}
           </ol>
-          <Button variant="primary" onClick={() => again && g.submit(again)}>
+          <Button variant="primary" onClick={() => g.play(game.again)}>
             Play again
           </Button>
         </Overlay>

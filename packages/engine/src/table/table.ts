@@ -1,14 +1,14 @@
 import {
   actors,
   apply,
+  describeMoves,
   init,
-  legalMoves,
   replay,
   view,
   viewEvents,
 } from "../define/play.js";
 import type { Game, InputOf } from "../define/types.js";
-import type { RangedInput } from "../ranges.js";
+import { ask, type Ask, type Moves } from "../describe.js";
 import { seededRandom, type Random } from "../rng.js";
 import type { GameEvent, PlayerId, State, View } from "../types.js";
 import {
@@ -21,20 +21,22 @@ import {
   type Viewer,
 } from "./messages.js";
 
+/** What a bot gets when its seat may act. Has `can`, `isLegal` and `range`, as a seat does. */
+export interface BotTurn<V, I> extends Ask {
+  /** The seat's legal moves, described. `/generate`'s `allMoves` and `randomMove` make whole ones. */
+  moves: Moves<I>;
+  /** The game as the seat may see it. */
+  view: View<V>;
+  player: PlayerId;
+  /** Seeded, apart from the game's own. */
+  random: Random;
+}
+
 /**
- * Picks a seat's input from its legal ones. The engine's `randomBot(seed)`
- * is one. May be async, e.g. to think or to call out.
+ * Chooses a seat's input. The engine's `randomBot(seed)` is one. May be
+ * async, e.g. to think or to call out.
  */
-export type Bot<V, I> = (
-  legal: readonly I[],
-  ctx: {
-    view: View<V>;
-    player: PlayerId;
-    random: Random;
-    /** Moves with a number to choose. Make one an input with `fillRanges`. */
-    ranges: readonly RangedInput[];
-  },
-) => I | Promise<I>;
+export type Bot<V, I> = (turn: BotTurn<V, I>) => I | Promise<I>;
 
 /** Who answers a seat's prompts: a person, or a bot. */
 export type Controller<V, I> = "human" | Bot<V, I>;
@@ -570,7 +572,7 @@ export class GameTable<V, Actions> {
     const over = this.state.status === "finished";
     const who = over ? [] : actors(this.game, this.state);
     const moves = new Map(
-      who.map((p) => [p, legalMoves(this.game, this.state, p)]),
+      who.map((p) => [p, describeMoves(this.game, this.state, p)]),
     );
     for (const c of to) {
       const mine = this.answersFor(c.seats).filter((s) => moves.has(s));
@@ -578,8 +580,7 @@ export class GameTable<V, Actions> {
         type: "open",
         part: this.part,
         actors: who,
-        legal: Object.fromEntries(mine.map((s) => [s, moves.get(s)!.legal])),
-        ranges: Object.fromEntries(mine.map((s) => [s, moves.get(s)!.ranges])),
+        moves: Object.fromEntries(mine.map((s) => [s, moves.get(s)!])),
       });
     }
   }
@@ -720,9 +721,8 @@ export class GameTable<V, Actions> {
     for (const player of actors(this.game, this._state)) {
       const bot = this.roster.find((p) => p.id === player)?.controller;
       if (typeof bot !== "function") continue;
-      const moves = legalMoves(this.game, this._state, player);
-      if (moves.legal.length || moves.ranges.length)
-        return { player, bot, ...moves };
+      const moves = describeMoves(this.game, this._state, player);
+      if (moves.length) return { player, bot, moves };
     }
     return undefined;
   }
@@ -745,17 +745,17 @@ export class GameTable<V, Actions> {
     {
       player,
       bot,
-      legal,
-      ranges,
+      moves,
     }: NonNullable<ReturnType<GameTable<V, Actions>["nextBotTurn"]>>,
     at: State<V>,
   ) {
     try {
-      const input = await bot(legal, {
+      const input = await bot({
         view: view(this.game, at, player),
         player,
         random: this.botRandom,
-        ranges,
+        moves,
+        ...ask(moves),
       });
       // A restart, or another input, made this answer stale
       if (at !== this._state) return;

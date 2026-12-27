@@ -2,8 +2,8 @@ import {
   actors,
   apply,
   check,
+  describeMoves,
   init,
-  legalInputs,
   randomBot,
   replayInputs,
   view,
@@ -11,6 +11,7 @@ import {
   type State,
   type ZoneId,
 } from "@drock07/board-game-toolkit-engine";
+import { allMoves } from "@drock07/board-game-toolkit-engine/generate";
 import {
   applyOrThrow,
   hashState,
@@ -115,14 +116,14 @@ describe("plus two", () => {
     expect(s.vars).toMatchObject({ penalty: 2, stacker: "p1", victim: "p2" });
     expect(waiting(s)).toEqual([[WINDOW_LABEL, ["p2", "p3"]]]);
     // p3 has no +2 and isn't the victim, so has nothing to do
-    expect(legalInputs(plusTwo, s, "p3")).toEqual([]);
+    expect(allMoves(describeMoves(plusTwo, s, "p3"))).toEqual([]);
     expect(
-      legalInputs(plusTwo, s, "p2")
+      allMoves(describeMoves(plusTwo, s, "p2"))
         .map((i) => i.action)
         .sort(),
     ).toEqual(["accept", "stackPlusTwo"]);
     // The stacker can't answer their own +2
-    expect(legalInputs(plusTwo, s, "p1")).toEqual([]);
+    expect(allMoves(describeMoves(plusTwo, s, "p1"))).toEqual([]);
   });
 
   test("taking the penalty draws it, closes the window, and play moves on", () => {
@@ -144,9 +145,9 @@ describe("plus two", () => {
     expect(check(plusTwo, s, accept.by("p3"))).toBe(true);
     // p1 (holding another red +2) or p3 may answer now; only p3 may take it
     expect(waiting(s)).toEqual([[WINDOW_LABEL, ["p1", "p3"]]]);
-    expect(legalInputs(plusTwo, s, "p1").map((i) => i.action)).toEqual([
-      "stackPlusTwo",
-    ]);
+    expect(
+      allMoves(describeMoves(plusTwo, s, "p1")).map((i) => i.action),
+    ).toEqual(["stackPlusTwo"]);
     const before = handOf(s, "p3").length;
     s = applyOrThrow(plusTwo, s, accept.by("p3"));
     expect(handOf(s, "p3")).toHaveLength(before + 4);
@@ -180,7 +181,7 @@ test("golden replay", async () => {
   const { golden } = record(
     plusTwo,
     { players, seed: "golden", maxInputs: 150 },
-    (s) => bot(legalInputs(plusTwo, s)),
+    (s) => bot({ moves: describeMoves(plusTwo, s) }),
   );
   expect(hashState(replayInputs(plusTwo, golden, golden.inputs))).toBe(
     golden.finalStateHash,

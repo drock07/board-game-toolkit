@@ -1,8 +1,8 @@
 import {
   actors,
   apply,
+  describeMoves,
   init,
-  legalInputs,
   randomBot,
   replayInputs,
   view,
@@ -11,6 +11,7 @@ import {
   type State,
   type ZoneRef,
 } from "@drock07/board-game-toolkit-engine";
+import { allMoves } from "@drock07/board-game-toolkit-engine/generate";
 import {
   applyOrThrow,
   hashState,
@@ -80,7 +81,7 @@ describe("crazy eights", () => {
 
   test("legal plays are exactly the matching cards; drawing is only allowed without one", () => {
     const s = start(findSeed((s) => playable(s, "p1").length > 0));
-    const legal = legalInputs(crazyEights, s, "p1");
+    const legal = allMoves(describeMoves(crazyEights, s, "p1"));
     expect(
       legal
         .filter(playCard.is)
@@ -98,7 +99,7 @@ describe("crazy eights", () => {
         apply(crazyEights, s, playCard.by("p1", { card: bad.id })),
       ).toEqual({ ok: false, reason: "That move isn't available" });
     // Only the current player may play
-    expect(legalInputs(crazyEights, s, "p2")).toEqual([]);
+    expect(allMoves(describeMoves(crazyEights, s, "p2"))).toEqual([]);
   });
 
   // #region eight
@@ -110,7 +111,9 @@ describe("crazy eights", () => {
     s = applyOrThrow(crazyEights, s, playCard.by("p1", { card: eight.id }));
     expect(waiting(s)).toEqual([{ label: "Call a color", actors: ["p1"] }]);
     expect(
-      legalInputs(crazyEights, s, "p1").map((i) => i.args as unknown),
+      allMoves(describeMoves(crazyEights, s, "p1")).map(
+        (i) => i.args as unknown,
+      ),
     ).toEqual(COLORS.map((color) => ({ color })));
     const color = COLORS.find((c) => c !== eight.props.color)!;
     s = applyOrThrow(crazyEights, s, setColor.by("p1", { color }));

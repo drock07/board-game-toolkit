@@ -63,7 +63,7 @@ const { rules, action, loop, seq, step, turns, prompt, outcomes } =
 
 // #region actions
 export const playCard = action("playCard", {
-  enumerate: (s, actor) => playable(s, actor).map((e) => ({ card: e.id })),
+  legal: (s, actor) => playable(s, actor).map((e) => ({ card: e.id })),
   execute(tx, { card: id }) {
     tx.move(id, discard);
     const top = topCard(tx);
@@ -104,7 +104,7 @@ export const pass = action("pass", {
 
 // #region setColor
 export const setColor = action("setColor", {
-  enumerate: () => COLORS.map((color) => ({ color })),
+  legal: () => COLORS.map((color) => ({ color })),
   execute(tx, { color }) {
     tx.vars.activeColor = color;
   },

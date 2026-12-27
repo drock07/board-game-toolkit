@@ -4,13 +4,14 @@ import {
   actors,
   defaultNodes,
   define,
+  describeMoves,
   FlowEndedWithoutEndError,
   FlowStuckError,
   init,
-  legalInputs,
   UnhandledOutcomeError,
   view,
 } from "@drock07/board-game-toolkit-engine";
+import { allMoves } from "@drock07/board-game-toolkit-engine/generate";
 import { applyOrThrow } from "@drock07/board-game-toolkit-engine/testing";
 import { expect, test } from "vitest";
 import { game as anyoneDemo } from "../demos/anyone";
@@ -88,7 +89,7 @@ test("everyone waits on each player once, in any order", () => {
   ]);
   s = applyOrThrow(everyoneDemo, s, pick.by("p2", { n: 3 }));
   expect(actors(everyoneDemo, s)).toEqual(["p1"]);
-  expect(legalInputs(everyoneDemo, s, "p2")).toEqual([]);
+  expect(allMoves(describeMoves(everyoneDemo, s, "p2"))).toEqual([]);
   s = applyOrThrow(everyoneDemo, s, pick.by("p1", { n: 1 }));
   expect(s.vars.score).toEqual({ p1: 0, p2: 1 });
 });
@@ -126,8 +127,8 @@ test("anyone: everyone in `who` is an actor, legal input or not; an empty `who` 
   });
   const s = init(game, { players: ["p1", "p2", "p3"], seed: "s" });
   expect(actors(game, s)).toEqual(["p1", "p2"]);
-  expect(legalInputs(game, s, "p1")).toEqual([]);
-  expect(legalInputs(game, s, "p2")).toHaveLength(1);
+  expect(allMoves(describeMoves(game, s, "p1"))).toEqual([]);
+  expect(allMoves(describeMoves(game, s, "p2"))).toHaveLength(1);
   const empty = { ...s, vars: { ...s.vars, who: [] } };
   expect(actors(game, empty)).toEqual([]);
   expect(view(game, empty, "p1").waiting).toEqual([]);
@@ -137,7 +138,9 @@ test("turn: first, limits, end, and fresh counts each turn", () => {
   const draw = turnDemo.action("draw");
   const pass = turnDemo.action("pass");
   const offered = (s: ReturnType<typeof init>) => [
-    ...new Set(legalInputs(turnDemo, s as never).map((i) => i.action)),
+    ...new Set(
+      allMoves(describeMoves(turnDemo, s as never)).map((i) => i.action),
+    ),
   ];
   let s = init(turnDemo, { players: ["p1"], seed: "s" });
   expect(offered(s)).toEqual(["draw"]);

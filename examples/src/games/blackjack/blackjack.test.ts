@@ -1,7 +1,7 @@
 import {
   apply,
+  describeMoves,
   init,
-  legalMoves,
   range,
   replayInputs,
   view,
@@ -45,9 +45,9 @@ describe("blackjack", () => {
     const s = start("a");
     expect(s.vars).toEqual({ bankroll: 100, bet: 0, result: null });
     expect(waiting(s)).toBe("Place a bet");
-    const { legal, ranges } = legalMoves(blackjack, s, "p1");
-    expect(legal).toEqual([]);
-    expect(ranges.map((r) => r.args)).toEqual([{ amount: range(1, 100) }]);
+    expect(describeMoves(blackjack, s, "p1")).toEqual([
+      { player: "p1", action: "placeBet", args: { amount: range(1, 100) } },
+    ]);
     expect(s.zones[shoe.id]).toHaveLength(52);
   });
 
@@ -136,17 +136,17 @@ describe("blackjack", () => {
 });
 
 /** A simple strategy: bet 10, hit below 17, then deal again. */
-const strategy: SyncBot<Vars, GameInput<typeof blackjack>> = (
-  legal,
-  { view: v, ranges },
-) => {
-  if (ranges.some(placeBet.isRanged))
+const strategy: SyncBot<Vars, GameInput<typeof blackjack>> = ({
+  view: v,
+  can,
+}) => {
+  if (can(placeBet))
     return placeBet.by(v.player, { amount: Math.min(10, v.vars.bankroll) });
-  if (legal.some(stand.is)) {
+  if (can(stand)) {
     const mine = v.zones[player.id]!.map(
       (ref) => (v.entities[ref] as { props: PlayingCard }).props,
     );
-    return handTotal(mine) < 17 && legal.some(hit.is)
+    return handTotal(mine) < 17 && can(hit)
       ? hit.by(v.player)
       : stand.by(v.player);
   }

@@ -40,7 +40,7 @@ beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
 
 describe("GameScreen", () => {
-  test("shows every seat at once, each with its own view and legal inputs", () => {
+  test("shows every seat at once, each with its own view and legal moves", () => {
     const { screen } = open();
     expect(screen.getSnapshot()).toEqual({
       status: "started",
@@ -53,7 +53,7 @@ describe("GameScreen", () => {
       playing: false,
       waitingFor: [],
     });
-    const legal = (p: string) => screen.getSeat(p).legal.map((i) => i.action);
+    const legal = (p: string) => screen.getSeat(p).moves.map((i) => i.action);
     expect(legal("p1")).toEqual(["draw", "drawTwo"]);
     expect(legal("p2")).toEqual([]);
     expect(legal("spectator")).toEqual([]);
@@ -66,7 +66,7 @@ describe("GameScreen", () => {
     const before = screen.getSeat("p1").view;
     expect(await screen.submit(draw.by("p2"))).toMatch(/p1's turn/);
     expect(screen.getSeat("p1").view).toBe(before);
-    expect(screen.getSeat("p1").legal).toHaveLength(2);
+    expect(screen.getSeat("p1").moves).toHaveLength(2);
   });
 
   test("every seat's handlers run on one timeline, which waits for all of them", async () => {
@@ -91,7 +91,7 @@ describe("GameScreen", () => {
       2, 2,
     ]);
     expect(screen.getSnapshot()).toMatchObject({ playing: true, actors: [] });
-    expect(screen.getSeat("p2").legal).toEqual([]);
+    expect(screen.getSeat("p2").moves).toEqual([]);
     expect(screen.getSeat("p2").view.waiting).toEqual([]);
     await tick(299);
     expect(seen).toHaveLength(2);
@@ -102,7 +102,7 @@ describe("GameScreen", () => {
       playing: false,
       actors: ["p2"],
     });
-    expect(screen.getSeat("p2").legal).toHaveLength(2);
+    expect(screen.getSeat("p2").moves).toHaveLength(2);
   });
 
   test("a seat's handlers and log get only what it may see", async () => {
@@ -136,10 +136,10 @@ describe("GameScreen", () => {
     expect(screen.getSnapshot().playing).toBe(false);
   });
 
-  test("a second submit waits for the first: legal is empty in between", async () => {
+  test("a second submit waits for the first: moves is empty in between", async () => {
     const { screen } = open();
     const sent = screen.submit(draw.by("p1"));
-    expect(screen.getSeat("p1").legal).toEqual([]);
+    expect(screen.getSeat("p1").moves).toEqual([]);
     await sent;
   });
 
@@ -152,7 +152,7 @@ describe("GameScreen", () => {
   });
 
   test("plays only while subscribed, and bots wait for it", async () => {
-    const bot = vi.fn<Bot<V, In>>((legal) => legal[0]!);
+    const bot = vi.fn<Bot<V, In>>(({ player }) => draw.by(player));
     const { screen } = open({
       players: ["p1", { id: "p2", controller: bot }],
       botDelay: 10,
@@ -173,7 +173,7 @@ describe("GameScreen", () => {
   });
 
   test("bots don't move until an animation has finished", async () => {
-    const bot = vi.fn<Bot<V, In>>((legal) => legal[0]!);
+    const bot = vi.fn<Bot<V, In>>(({ player }) => draw.by(player));
     const { screen } = open({
       players: ["p1", { id: "p2", controller: bot }],
       botDelay: 10,
@@ -224,7 +224,10 @@ describe("GameScreen", () => {
 
   test("bots rest while the only screen is paused, and go on when it's back", async () => {
     const { table, screen } = open({
-      players: ["p1", { id: "p2", controller: (legal) => legal[0]! }],
+      players: [
+        "p1",
+        { id: "p2", controller: ({ player }) => draw.by(player) },
+      ],
       botDelay: 10,
     });
     const stop = watch(screen);
@@ -239,7 +242,10 @@ describe("GameScreen", () => {
     expect(table.inputs).toHaveLength(2);
     // And with nothing new to show on its return
     const { table: other, screen: again } = open({
-      players: [{ id: "p1", controller: (legal) => legal[0]! }, "p2"],
+      players: [
+        { id: "p1", controller: ({ player }) => draw.by(player) },
+        "p2",
+      ],
       botDelay: 10,
     });
     const leave = watch(again);
@@ -279,7 +285,10 @@ function socketPair() {
 describe("over a socket", () => {
   test("a screen nothing shows doesn't hold up the others", async () => {
     const table = new GameTable(drawGame, {
-      players: ["p1", { id: "p2", controller: (legal) => legal[0]! }],
+      players: [
+        "p1",
+        { id: "p2", controller: ({ player }) => draw.by(player) },
+      ],
       seed: "s",
       botDelay: 10,
     });
@@ -324,10 +333,10 @@ describe("over a socket", () => {
       status: "started",
       actors: ["u1"],
     });
-    const played = ann.screen.submit(ann.screen.getSeat("u1").legal[0]!);
+    const played = ann.screen.submit(ann.screen.getSeat("u1").moves[0] as In);
     await tick(5);
     expect(await played).toBeUndefined();
-    expect(bob.screen.getSeat("u2").legal).toHaveLength(2);
+    expect(bob.screen.getSeat("u2").moves).toHaveLength(2);
     // Bob's screen never had Ann's card
     expect(JSON.stringify(bob.screen.getSeat("u2"))).not.toContain('"props"');
 

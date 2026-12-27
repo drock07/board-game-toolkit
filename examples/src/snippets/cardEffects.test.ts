@@ -1,11 +1,12 @@
 // The card effects guide's claims, played on the duel.
 import {
   actors,
+  describeMoves,
   init,
-  legalInputs,
   view,
   type Ability,
 } from "@drock07/board-game-toolkit-engine";
+import { allMoves } from "@drock07/board-game-toolkit-engine/generate";
 import { applyOrThrow, fuzz } from "@drock07/board-game-toolkit-engine/testing";
 import { expect, test } from "vitest";
 import {
@@ -60,14 +61,16 @@ test("Shield as a rule: the target is asked either way; blocking needs a Shield"
       rules,
     );
     let s = init(g, { players: ["p1", "p2"], seed: "x" });
-    const strike = legalInputs(g, s, "p1").find((i) => i.action === "play")!;
+    const strike = allMoves(describeMoves(g, s, "p1")).find(
+      (i) => i.action === "play",
+    )!;
     s = applyOrThrow(g, s, strike);
     expect(actors(g, s)).toEqual(["p2"]);
     expect(view(g, s, "p1").waiting).toEqual([
       { label: "Block with a Shield?", actors: ["p2"] },
     ]);
     expect(
-      legalInputs(g, s)
+      allMoves(describeMoves(g, s))
         .map((i) => i.action)
         .sort(),
     ).toEqual(holds ? ["block", "take"] : ["take"]);
@@ -93,7 +96,7 @@ test("a carried Shield in a hidden hand leaks through who the game waits on", ()
       [carriedShield, thorns, bomb],
     );
     let s = init(g, { players: ["p1", "p2", "p3"], seed: "x" });
-    const strike = legalInputs(g, s, "p1").find(
+    const strike = allMoves(describeMoves(g, s, "p1")).find(
       (i) => playCard.is(i) && i.args.target === "p3",
     )!;
     s = applyOrThrow(g, s, strike);
@@ -108,12 +111,14 @@ test("Thorns: damage causes damage back, nested inside the Attack", () => {
   const g = stacked(["Strike", "Strike", "Strike", "Thorns"], rules);
   let s = init(g, { players: ["p1", "p2"], seed: "x" });
   s = applyOrThrow(g, s, g.action("pass").by("p1"));
-  const thornsCard = legalInputs(g, s, "p2").find(
+  const thornsCard = allMoves(describeMoves(g, s, "p2")).find(
     (i) => playCard.is(i) && !i.args.target,
   )!;
   s = applyOrThrow(g, s, thornsCard);
   expect(s.zones[play.of("p2").id]).toHaveLength(1);
-  const strike = legalInputs(g, s, "p1").find((i) => i.action === "play")!;
+  const strike = allMoves(describeMoves(g, s, "p1")).find(
+    (i) => i.action === "play",
+  )!;
   s = applyOrThrow(g, s, strike);
   s = applyOrThrow(g, s, g.action("take").by("p2"));
   expect(s.vars.hp).toEqual({ p1: 9, p2: 8 });

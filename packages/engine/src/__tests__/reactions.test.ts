@@ -3,13 +3,14 @@
 // A player can have two prompts open (their own and a reaction on someone
 // else's fiber); an input goes to the one that offers its action.
 import { assert, test } from "vitest";
+import { allMoves } from "../generate.js";
 import {
   actors,
   defaultNodes,
   define,
+  describeMoves,
   entity,
   init,
-  legalInputs,
   zone,
 } from "../index.js";
 import { applyOrThrow, fuzz } from "../testing/index.js";
@@ -89,7 +90,7 @@ const actionsOf = (
   s: ReturnType<typeof init>,
   p: string,
 ) =>
-  legalInputs(g, s as never, p)
+  allMoves(describeMoves(g, s as never, p))
     .map((i) => i.action)
     .sort();
 

@@ -3,12 +3,13 @@
 // and a carried ability in a hidden hand giving itself away through actors.
 import {
   actors,
+  describeMoves,
   init,
-  legalInputs,
   view,
   viewEntities,
   type State,
 } from "@drock07/board-game-toolkit-engine";
+import { allMoves } from "@drock07/board-game-toolkit-engine/generate";
 import { applyOrThrow } from "@drock07/board-game-toolkit-engine/testing";
 import { expect, test } from "vitest";
 import { blackjack, placeBet, stand } from "../games/blackjack";
@@ -82,7 +83,7 @@ test("a carried ability in a hidden hand gives itself away; asking always doesn'
   // p2 holds the Counter. With the carried ability, p2 is asked to respond…
   let s = init(leaky, { players: ["p1", "p2"], seed: "x" });
   const play = (action: string, player: string) => {
-    const input = legalInputs(leaky, s, player).find(
+    const input = allMoves(describeMoves(leaky, s, player)).find(
       (i) => i.action === action,
     );
     s = applyOrThrow(leaky, s, input!);
@@ -100,7 +101,9 @@ test("a carried ability in a hidden hand gives itself away; asking always doesn'
   // The game-wide ability asks the target every time, whatever they hold
   let t = init(safe, { players: ["p1", "p2"], seed: "x" });
   const go = (action: string, player: string) => {
-    const input = legalInputs(safe, t, player).find((i) => i.action === action);
+    const input = allMoves(describeMoves(safe, t, player)).find(
+      (i) => i.action === action,
+    );
     t = applyOrThrow(safe, t, input!);
   };
   go("strike", "p1");
@@ -111,5 +114,7 @@ test("a carried ability in a hidden hand gives itself away; asking always doesn'
     { label: "Respond to the attack", actors: ["p1"] },
   ]);
   // p1 can't counter without the card
-  expect(legalInputs(safe, t, "p1").map((i) => i.action)).toEqual(["takeIt"]);
+  expect(allMoves(describeMoves(safe, t, "p1")).map((i) => i.action)).toEqual([
+    "takeIt",
+  ]);
 });

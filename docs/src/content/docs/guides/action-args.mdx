@@ -1,6 +1,6 @@
 ---
 title: Designing action args
-description: Choose the shape of a move, list the legal moves with enumerate, and use a range for an amount.
+description: Choose the shape of a move, describe the legal moves, and use a choice where an arg has many values.
 sidebar:
   order: 2
 ---
@@ -8,7 +8,7 @@ sidebar:
 import Source from "../../../components/Source.astro";
 
 An action's **args** say which move a player is making: which cell, which
-card, how much to bet. You choose their shape, and `enumerate` is where you
+card, how much to bet. You choose their shape, and `legal` is where you
 declare it.
 
 ## Args are a move's wire format
@@ -24,65 +24,64 @@ plain JSON: indexes, ids, names and numbers. Pass a card's id, not the card.
 | One of a few names     | `{ color }`         | Crazy Eights' new color                |
 | An amount              | `{ amount }`        | Blackjack's bet                        |
 | Several things at once | `{ factory, line }` | A tile draft: from where, and to where |
-| Nothing                | none                | Pass, or roll: leave `enumerate` out   |
+| Nothing                | none                | Pass, or roll: leave `legal` out       |
 
 An object with named fields reads better than a bare number, and leaves room
 to add a field later. For a zone in a family, pass its index and turn it back
 into a zone with the handle, `factory.at(index)`.
 
-## enumerate lists the legal moves
+## legal describes the moves
 
-`enumerate(s, actor)` returns an array with one element per move:
+`legal(s, actor)` returns an array of the moves the actor may make now:
 
 <Source file="snippets/boards.ts" region="take" />
 
 It does three jobs:
 
-- **It decides what's legal.** An input is legal when its args equal one of
-  the moves listed. So list exactly what the actor may do now: an empty
+- **It decides what's legal.** An input is legal when its args match one of the
+  moves described. So describe exactly what the actor may do now: an empty
   factory isn't offered, and neither is a card they can't afford.
-- **It offers the moves.** `legalInputs`, bots, `fuzz` and `seat.legal` in a UI
-  all find moves here.
+- **It tells players and bots.** The description is plain data. The table sends
+  each player theirs, and a UI [asks about it](/board-game-toolkit/guides/react-ui/#what-the-player-may-do).
 - **It types the args.** It returns an array of `{ factory: number; line:
 number }`, so that's what `args` is in `execute`, and what
   `take.by(player, args)` accepts. You never write the type yourself.
 
-A client can send anything, but anything not listed is rejected with "That move
-isn't available": someone else's card, an index that doesn't exist, args with a
-field missing or one too many. `execute` only ever sees args you listed.
+A client can send anything, but anything not described is rejected with "That
+move isn't available": someone else's card, an index that doesn't exist, args
+with a field missing or one too many. `execute` only ever sees legal args.
 
-## A range for an amount
+## Choices: oneOf and range
 
-Some moves have too many values to list. Blackjack takes any whole amount up to
-the bankroll, so the field is a **range**:
+A field can hold a choice instead of one value, so you don't have to write out
+every combination:
+
+- **`oneOf(values)`** is any one of a list.
+- **`range(min, max)`** is any whole number from `min` to `max`, both included.
+
+Blackjack takes any whole amount up to the bankroll:
 
 <Source file="games/blackjack/game.ts" region="placeBet" />
 
-- **`range(min, max)`** means any whole number from `min` to `max`, both
-  included. If `max` is below `min`, the move isn't offered.
-- **`execute` gets a number**, not the range: `amount` is typed as `number`.
-- **A bet outside it is rejected with a reason**: `"amount" must be a whole
-number from 1 to 100`.
+`execute` gets the value chosen, so `amount` is a `number`. A number outside the
+range is rejected with a reason: `"amount" must be a whole number from 1 to 100`.
+If a choice is empty, the move isn't offered.
 
-A range can depend on the args beside it, because each element has its own.
-This takes some tokens from one stack, up to what that stack holds:
+### Args that depend on each other
 
-<Source file="snippets/ranges.ts" region="take" />
+The choices in one element are independent: any value of one goes with any value
+of another. When an arg depends on another, return an element for each case.
+Here a Strike hits any enemy, a Finish only a weak one, and a Block takes no
+target:
 
-A range has to be a field of the args. One nested deeper, or in place of the
+<Source file="snippets/battle.ts" region="play" />
+
+A choice has to be a field of the args. One nested deeper, or in place of the
 args, throws.
-
-A move with a range isn't ready to submit until someone picks the number, so
-it's kept out of `legalInputs` and `seat.legal`. `legalMoves(game, state,
-player)` returns both kinds, as `legal` and `ranges`, and a UI has
-`seat.ranges`: see
-[Building the UI](/board-game-toolkit/guides/react-ui/#a-move-with-a-range).
-When the choices are few enough for a button each, list them instead, as
-[Sealed Bids](/board-game-toolkit/examples/sealed-bids/) does.
 
 ## validate is for actions without args
 
-An action without args has nothing to list. It's always legal, unless it has a
+An action without args has nothing to describe. It's always legal, unless it has a
 `validate(s, actor)` that returns a reason why not:
 
 <Source file="games/sandbox/game.ts" region="draw" />
@@ -91,7 +90,7 @@ An action has one or the other: writing both is an error.
 
 ## When the types go wrong
 
-If `args` has the wrong type, look at `enumerate` first; hover it to see what
+If `args` has the wrong type, look at `legal` first; hover it to see what
 it returns.
 
 - **`args` is `void`.** The arrow function has braces but returns nothing:
@@ -106,8 +105,8 @@ it returns.
 
 ## See also
 
-- [Building the UI](/board-game-toolkit/guides/react-ui/): from a legal input
-  to a button.
+- [Building the UI](/board-game-toolkit/guides/react-ui/): from what's
+  legal to a button.
 - [prompt](/board-game-toolkit/reference/flow/prompt/): which actions a
   player is offered.
-- [Bots](/board-game-toolkit/guides/bots/): they play the moves `enumerate` lists.
+- [Bots](/board-game-toolkit/guides/bots/): they get the same description.

@@ -1,5 +1,6 @@
 import { assert, test } from "vitest";
-import { check, current, init, legalInputs, view } from "../index.js";
+import { allMoves } from "../generate.js";
+import { check, current, describeMoves, init, view } from "../index.js";
 import { applyOrThrow, fuzz } from "../testing/index.js";
 import {
   card,
@@ -72,7 +73,7 @@ test("an eight is offered once per suit and names the suit when played", () => {
   const eight = s.zones[hand.of("ann").id]!.find(
     (id) => (s.entities[id]!.props as { rank: number }).rank === 8,
   )!;
-  const offers = legalInputs(crazyEights, s)
+  const offers = allMoves(describeMoves(crazyEights, s))
     .filter(play.is)
     .filter((i) => i.args.card === eight);
   assert.deepEqual(
@@ -101,7 +102,9 @@ test("an eight is offered once per suit and names the suit when played", () => {
 test("draw and pass are gated on what you hold and what's left", () => {
   let s = init(crazyEights, { players, seed: "gate" });
   const me = current(crazyEights, s)!;
-  const playableNow = legalInputs(crazyEights, s).filter(play.is).length;
+  const playableNow = allMoves(describeMoves(crazyEights, s)).filter(
+    play.is,
+  ).length;
   if (playableNow) {
     assert.strictEqual(
       check(crazyEights, s, draw.by(me)),

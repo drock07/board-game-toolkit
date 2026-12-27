@@ -19,7 +19,7 @@ const standing = (s: Pick<Reader<Vars>, "players" | "vars">) =>
   s.players.filter((p) => !s.vars.out.includes(p));
 
 export const knock = action("knock", {
-  enumerate: (s, actor) =>
+  legal: (s, actor) =>
     standing(s)
       .filter((p) => p !== actor)
       .map((target) => ({ target })),

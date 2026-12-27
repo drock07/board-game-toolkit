@@ -58,8 +58,15 @@ export type { LoopShown } from "./kinds/flow.js";
 export type { TurnShown } from "./kinds/turn.js";
 export type { TurnsShown } from "./kinds/turns.js";
 
-export { fillRanges, range } from "./ranges.js";
-export type { ArgsOf, Range, Ranged, RangedInput } from "./ranges.js";
+export { ask, oneOf, range } from "./describe.js";
+export type {
+  ArgsOf,
+  Ask,
+  DescribedMove,
+  Moves,
+  OneOf,
+  Range,
+} from "./describe.js";
 
 // Running and viewing
 export {
@@ -67,9 +74,8 @@ export {
   apply,
   check,
   current,
+  describeMoves,
   init,
-  legalInputs,
-  legalMoves,
   replay,
   view,
   viewEvents,

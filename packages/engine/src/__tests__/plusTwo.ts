@@ -111,7 +111,7 @@ export const plusTwo = rules({
       seq(
         prompt(
           action("play", {
-            enumerate: (s, actor) =>
+            legal: (s, actor) =>
               playable(s, actor).map((e) => ({ card: e.id })),
             execute: (tx, { card: id }, actor) => playCard(tx, id, actor),
           }),
@@ -139,7 +139,7 @@ export const plusTwo = rules({
           anyone(
             { who: (s) => s.players.filter((p) => p !== s.vars.stacker) },
             action("stack", {
-              enumerate: (s, actor) =>
+              legal: (s, actor) =>
                 plusTwos(s, actor).map((e) => ({ card: e.id })),
               execute: (tx, { card: id }, actor) => playCard(tx, id, actor),
             }),

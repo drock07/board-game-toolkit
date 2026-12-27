@@ -75,7 +75,7 @@ function revealHoleCard(tx: Tx<Vars>) {
 // #region placeBet
 export const placeBet = action("placeBet", {
   // Any whole amount you can afford: too many to list, so a range
-  enumerate: (s) => [{ amount: range(1, s.vars.bankroll) }],
+  legal: (s) => [{ amount: range(1, s.vars.bankroll) }],
   execute(tx, { amount }) {
     tx.vars.bet = amount;
     tx.vars.bankroll -= amount;

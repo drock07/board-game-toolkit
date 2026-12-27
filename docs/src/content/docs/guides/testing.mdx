@@ -100,8 +100,8 @@ game is right, then update the snapshot (`vitest -u`) to record it.
 
 ## Fuzzing
 
-`fuzz` plays random games: for each seed it starts a game and has a seeded
-`randomBot` pick among the legal inputs until the game ends or `maxInputs`
+`fuzz` plays random games: for each seed it starts a game and plays seeded
+random moves until the game ends or `maxInputs`
 runs out.
 
 <Source file="snippets/quickstart.test.ts" region="fuzz" title={false} />
@@ -110,7 +110,7 @@ After **every input** it checks that:
 
 - someone has a legal input while the game is running. A running game where
   nobody can act is stuck;
-- every legal input it's offered passes `check`, as do both ends of every
+- every legal move passes `check`, as do both ends of every
   range, and the one it picks applies;
 - the events replay onto the old state to give the new one, and each
   player's share of them replays onto their old view to give their new view;

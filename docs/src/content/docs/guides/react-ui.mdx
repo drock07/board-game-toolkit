@@ -1,6 +1,6 @@
 ---
 title: Building the UI
-description: Wire a board to legal inputs, list zones from a view, and share one screen between players.
+description: Ask what a player may do, list zones from a view, and share one screen between players.
 sidebar:
   order: 8
 ---
@@ -34,13 +34,12 @@ When every screen is paused, the bots rest.
 A screen has **seats**: every player's, and `"spectator"`, who sees only
 what's public. `useSeat(screen, player)` gives you one:
 
-| Field         | What it is                                                        |
-| ------------- | ----------------------------------------------------------------- |
-| `seat.view`   | The game as this player may see it.                               |
-| `seat.legal`  | What this player may do now. Empty when it's someone else's turn. |
-| `seat.ranges` | Moves with a number to choose, like a bet, with its limits.       |
-| `seat.submit` | Plays an input. Resolves with why it was rejected, if it was.     |
-| `seat.log`    | The events this player has seen.                                  |
+| Field       | What it is                                                                      |
+| ----------- | ------------------------------------------------------------------------------- |
+| `seat.view` | The game as this player may see it.                                             |
+| `seat.can`  | Whether this player may do something now. See [below](#what-the-player-may-do). |
+| `seat.play` | Makes a move as this player. Resolves with why it was rejected, if it was.      |
+| `seat.log`  | The events this player has seen.                                                |
 
 Use it for as many seats at once as you like: a component for each hand, and
 another for the public board. They all move through the game together.
@@ -48,45 +47,60 @@ another for the public board. They all move through the game together.
 `useScreen(screen)` has what isn't any one seat's: `actors` (everyone who may
 act now), `playing`, `players`, and an online game's `status` and `waitingFor`.
 
-While events play back, `actors`, `legal` and `ranges` are all empty, so nobody can act
-on a state they haven't seen yet.
+While events play back, `actors` is empty and `can` is always `false`, so nobody
+can act on a state they haven't seen yet.
 
-## From a legal input to a click
+## What the player may do
 
-`seat.legal` has one input for each move the player could make, ready to submit.
-On a Tic-Tac-Toe board with two empty cells it has two, like
-`{ player: "p1", action: "placeMark", args: { index: 4 } }`.
-
-So for each thing on the board, look for the input that uses it. An action's
-`is` narrows `seat.legal` to that action, which types `args`:
+`seat.can(action, args)` says whether the player may do that now. So each thing on
+the board asks about itself:
 
 <Source file="snippets/Board.tsx" region="legal" />
 
-One lookup gives a cell all it needs: it's enabled if there's an input, and a
-click submits it. The same test can highlight it.
+The answer enables the cell, and could highlight it too. A click makes the move
+with `seat.play`, which takes the same action and args:
 
 <Source file="snippets/Board.tsx" region="board" />
 
-- **You don't repeat the rules.** If the cell can't be played, there's no
-  input.
-- **`submit` returns a reason** if the input was rejected, and `undefined` if
-  it was played. An input from `seat.legal` is only rejected if the game has
+- **You don't repeat the rules.** The answers come from the action's `legal`,
+  which the table sends to the player's screen.
+- **`play` resolves with a reason** if the move was rejected, and `undefined` if
+  it was played. A move that `can` allowed is only rejected if the game has
   moved on since.
+- **`seat.submit(input)`** plays an input you already have, such as one from
+  [`allMoves`](/board-game-toolkit/guides/bots/#whole-moves).
 
-### A move with a range
+### A number to choose
 
-An amount, like a bet, may have too many values for an input each. An action
-that uses a [range](/board-game-toolkit/guides/action-args/#a-range-for-an-amount)
-is in `seat.ranges` instead of `seat.legal`, with the lowest and highest number
-allowed. The action's `isRanged` finds it, and `by` builds the input:
+`seat.range(action, arg)` gives the lowest and highest number an arg may be, or
+`undefined` if the player can't do that now:
 
 <Source file="snippets/BetForm.tsx" region="form" />
 
 How to offer the numbers is up to the page. Blackjack shows chips instead of a
 box, and leaves out the ones you can't afford.
 
-So `seat.legal` can be empty when it's this player's turn. To tell whose turn it
-is, use `actors`.
+### A move with several args
+
+Give `can` only what the player has picked so far. It says whether some legal move
+fits, whatever the other args turn out to be. So a game where you pick a card and
+then an enemy asks twice: `can(playCard, { card })` lights up the cards, and
+`can(playCard, { card, target })` the enemies that card can reach.
+
+<Source file="snippets/BattlePage.tsx" region="page" />
+
+- **`isLegal`** asks about a whole move. A Block needs no target, so it's ready as
+  soon as it's picked; a Strike isn't.
+- **What's picked is the page's own state.** If the card stops being playable,
+  `can` says so, and it's no longer picked.
+- **An arg that's `undefined` may be anything**, just like one left out. That's why
+  an enemy also checks that there's a `card`: without one, `can` would say whether
+  any card can reach it.
+
+The order is up to the page. In this tile draft you can pick the tiles or the line
+first, and each button asks about its own args plus what's already picked:
+
+<Source file="snippets/DraftPage.tsx" region="page" />
 
 ## Reading zones from a view
 
@@ -140,4 +154,4 @@ If nothing is hidden, follow the turn with no cover, and show
   move back before the next one.
 - [Views](/board-game-toolkit/concepts/views/): what each player may see.
 - [Designing action args](/board-game-toolkit/guides/action-args/): what
-  `enumerate` should list.
+  `legal` should describe.

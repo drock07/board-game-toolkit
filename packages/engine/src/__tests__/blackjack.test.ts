@@ -1,10 +1,11 @@
 import { assert, test } from "vitest";
+import { allMoves } from "../generate.js";
 import {
   current,
   defaultNodes,
   define,
+  describeMoves,
   init,
-  legalInputs,
   view,
   type GameInput,
 } from "../index.js";
@@ -53,7 +54,7 @@ test("deals, then waits on the first player with hit and stand", () => {
   assert.strictEqual(s.entities[up!]!.faceUp, undefined);
   assert.strictEqual(s.entities[hole!]!.faceUp, false);
   assert.strictEqual(current(blackjack, s), "ann");
-  assert.deepEqual(legalInputs(blackjack, s), [
+  assert.deepEqual(allMoves(describeMoves(blackjack, s)), [
     { player: "ann", action: "hit", args: undefined },
     { player: "ann", action: "stand", args: undefined },
   ]);
@@ -155,6 +156,6 @@ test("fuzz: random play finishes, views never leak", () => {
   let s = init(blackjack, { players: ["solo"], seed: "r" });
   const bot = randomBot("r");
   while (s.status === "running")
-    s = applyOrThrow(blackjack, s, bot(legalInputs(blackjack, s)));
+    s = applyOrThrow(blackjack, s, bot({ moves: describeMoves(blackjack, s) }));
   assert.strictEqual(s.status, "finished");
 });

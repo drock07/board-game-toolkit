@@ -1,4 +1,11 @@
 import {
+  checkEntry,
+  entrySize,
+  matchArgs,
+  type DescribedMove,
+  type Moves,
+} from "./describe.js";
+import {
   boundActor,
   fiberIds,
   indexAll,
@@ -11,7 +18,6 @@ import {
   stackOf,
 } from "./frames.js";
 import { jsonEqual } from "./json.js";
-import { hasRange, isOpen, matchArgs, type RangedInput } from "./ranges.js";
 import { seedRng } from "./rng.js";
 import { advance, contextFor, settle } from "./run.js";
 import { transact } from "./tx.js";
@@ -138,21 +144,19 @@ export function check<V>(
     const ok = impl.validate(s, input.player);
     if (ok !== true) return ok;
   }
-  return matchArgs(impl.enumerate(s, input.player), input.args) ?? UNAVAILABLE;
+  const entries = impl.legal(s, input.player);
+  entries.forEach(checkEntry);
+  return matchArgs(entries, input.args) ?? UNAVAILABLE;
 }
 
-/**
- * What `player` could do now, or every actor when no player is given: the
- * moves ready to submit, and apart from them the ones with a range to fill.
- */
-export function legalMoves<V>(
+/** What `player` may do now, or every actor when no player is given, described. */
+export function describeMoves<V>(
   game: GameDef<V>,
   state: State<V>,
   player?: PlayerId,
-): { legal: RawInput[]; ranges: RangedInput[] } {
-  const legal: RawInput[] = [];
-  const ranges: RangedInput[] = [];
-  if (state.status === "finished") return { legal, ranges };
+): Moves {
+  const out: DescribedMove[] = [];
+  if (state.status === "finished") return out;
   for (const w of waitingFrames(game, state)) {
     const s = reader(game, state, w.fiber);
     for (const p of actorsOf(game, state, w).filter(
@@ -161,22 +165,15 @@ export function legalMoves<V>(
       for (const action of w.kind.actions!(w.node, w.frame, p)) {
         const impl = game.impl.actions[action]!;
         if (impl.validate && impl.validate(s, p) !== true) continue;
-        for (const args of impl.enumerate(s, p)) {
-          if (!hasRange(args)) legal.push({ player: p, action, args });
-          else if (isOpen(args)) ranges.push({ player: p, action, args });
+        for (const args of impl.legal(s, p)) {
+          checkEntry(args);
+          if (entrySize(args)) out.push({ player: p, action, args });
         }
       }
     }
   }
-  return { legal, ranges };
+  return out;
 }
-
-/** Every complete input `player` could give now, or every actor's when no player is given. */
-export const legalInputs = <V>(
-  game: GameDef<V>,
-  state: State<V>,
-  player?: PlayerId,
-): RawInput[] => legalMoves(game, state, player).legal;
 
 export interface InitOptions {
   players: PlayerId[];

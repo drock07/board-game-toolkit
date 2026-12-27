@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { allMoves } from "../generate.js";
 import {
   defaultNodes,
   define,
+  describeMoves,
   entity,
   init,
-  legalInputs,
   randomBot,
   replay,
   replayInputs,
@@ -70,7 +71,7 @@ test.each([
     const bot = randomBot("parts");
     for (let i = 0; i < 60 && table.state.status === "running"; i++) {
       expect(
-        table.submit(bot(legalInputs(table.game, table.state))),
+        table.submit(bot({ moves: describeMoves(table.game, table.state) })),
       ).toBeUndefined();
       for (const [seat, shown] of Object.entries(all.views))
         expect(jsonEqual(shown, view(table.game, table.state, seat))).toBe(
@@ -83,7 +84,7 @@ test.each([
       if (m.type === "part")
         for (const s of m.steps) expect(Object.keys(s)).toEqual(["a"]);
       if (m.type === "open")
-        expect(Object.keys(m.legal).filter((p) => p !== "a")).toEqual([]);
+        expect(Object.keys(m.moves).filter((p) => p !== "a")).toEqual([]);
     }
     const { players } = table.state;
     expect(
@@ -141,7 +142,7 @@ test("a screen may only submit for its own seats, and junk is refused", () => {
     players: ["a", "b"],
     seed: "s",
   });
-  const mover = legalInputs(crazyEights, table.state)[0]!;
+  const mover = allMoves(describeMoves(crazyEights, table.state))[0]!;
   const other = mover.player === "a" ? "b" : "a";
   const them = join(table, { player: other });
   const before = table.state;
@@ -168,7 +169,7 @@ test("a screen may only submit for its own seats, and junk is refused", () => {
 });
 
 test("bots wait for the screens to catch up, and rest with none", async () => {
-  const bot = vi.fn<Bot<unknown, never>>((legal) => legal[0]!);
+  const bot = vi.fn<Bot<unknown, never>>(({ moves }) => allMoves(moves)[0]!);
   const table = new GameTable(crazyEights, {
     players: ["a", "b"].map((id) => ({ id, controller: bot as never })),
     seed: "s",
@@ -208,7 +209,7 @@ test("restart cancels a bot's pending answer", async () => {
   join(table, { seats: "all" });
   await vi.advanceTimersByTimeAsync(1);
   expect(bot).toHaveBeenCalledOnce();
-  const stale = legalInputs(crazyEights, table.state)[0]!;
+  const stale = allMoves(describeMoves(crazyEights, table.state))[0]!;
   table.restart("t");
   answer(stale as never);
   await vi.advanceTimersByTimeAsync(1);
@@ -238,7 +239,7 @@ test("a move made while messages go out doesn't overtake them", () => {
       send(m) {
         if (m.type !== "part" || moved) return;
         moved = true;
-        table.submit(legalInputs(crazyEights, table.state)[0]!);
+        table.submit(allMoves(describeMoves(crazyEights, table.state))[0]!);
       },
     },
     { seats: "all" },
@@ -247,7 +248,7 @@ test("a move made while messages go out doesn't overtake them", () => {
     { send: (m) => void (m.type === "part" && parts.push(m.part)) },
     { seats: "all" },
   );
-  table.submit(legalInputs(crazyEights, table.state)[0]!);
+  table.submit(allMoves(describeMoves(crazyEights, table.state))[0]!);
   expect(parts).toEqual([2, 3]);
 });
 
@@ -258,7 +259,7 @@ test("a listener that throws doesn't undo the move", () => {
     throw new Error("disk full");
   });
   expect(
-    table.submit(legalInputs(crazyEights, table.state)[0]!),
+    table.submit(allMoves(describeMoves(crazyEights, table.state))[0]!),
   ).toBeUndefined();
   expect(table.inputs).toHaveLength(1);
   expect(log).toHaveBeenCalledOnce();
@@ -389,7 +390,7 @@ test("what follows everyone acting at once is held until every screen catches up
 
 test("a screen that takes too long isn't waited for until it catches up", async () => {
   const table = new GameTable(syncGame, {
-    players: ["a", "b", { id: "c", controller: (l) => l.find(quiet.is)! }],
+    players: ["a", "b", { id: "c", controller: () => quiet.by("c") }],
     syncTimeout: 1000,
     botDelay: 10,
   });
@@ -423,7 +424,7 @@ test("waitFor chooses which screens count", () => {
 
 test("a paused screen isn't waited for until it plays again", async () => {
   const table = new GameTable(syncGame, {
-    players: ["a", "b", { id: "c", controller: (l) => l.find(quiet.is)! }],
+    players: ["a", "b", { id: "c", controller: () => quiet.by("c") }],
     botDelay: 10,
   });
   const a = join(table, { player: "a" }, slow);

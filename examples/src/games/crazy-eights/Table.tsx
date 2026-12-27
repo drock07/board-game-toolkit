@@ -45,21 +45,19 @@ export function useCrazyEightsTable(
   const discard = zoneCards(g.view, discardPile);
   const top = discard[0]?.entity?.props;
   const deckCount = g.view.zones[deck.id]?.length ?? 0;
-  const calling = g.legal.some((i) => i.action === "setColor");
-  const myTurn = g.legal.some(
-    (i) =>
-      i.action === "playCard" || i.action === "drawCard" || i.action === "pass",
-  );
+  const calling = g.can(game.setColor);
+  const myTurn =
+    g.can(game.playCard) || g.can(game.drawCard) || g.can(game.pass);
   // Whose turn it is: the one player the open prompt waits on
   const turnOf = g.view.waiting.find((w) => w.label !== "Play again")
     ?.actors[0];
-  const playInput = (id: string) =>
-    g.legal.filter(game.playCard.is).find((i) => i.args.card === id);
-  const draw = g.legal.find(game.drawCard.is);
-  const pass = g.legal.find(game.pass.is);
-  const again = g.legal.find(game.again.is);
+  const canPlay = (card: string) => g.can(game.playCard, { card });
+  const play = (card: string) => {
+    setSelected(null);
+    void g.play(game.playCard, { card });
+  };
   const over = g.view.waiting.some((w) => w.label === "Play again");
-  const chosen = selected && playInput(selected) ? selected : null;
+  const chosen = selected && canPlay(selected) ? selected : null;
   const color = vars.activeColor;
 
   let actions;
@@ -69,14 +67,11 @@ export function useCrazyEightsTable(
         <span className="eyebrow">Choose the next color</span>
         <div className="flex gap-2">
           {COLORS.map((c) => {
-            const input = g.legal
-              .filter(game.setColor.is)
-              .find((i) => i.args.color === c);
             return (
               <OptionButton
                 key={c}
-                disabled={!input}
-                onClick={() => input && g.submit(input)}
+                disabled={!g.can(game.setColor, { color: c })}
+                onClick={() => g.play(game.setColor, { color: c })}
                 className="capitalize"
               >
                 <span
@@ -96,20 +91,19 @@ export function useCrazyEightsTable(
         <Button
           variant="primary"
           disabled={!chosen}
-          onClick={() => {
-            const input = chosen && playInput(chosen);
-            if (input) {
-              setSelected(null);
-              void g.submit(input);
-            }
-          }}
+          onClick={() => chosen && play(chosen)}
         >
           Play card
         </Button>
-        <Button disabled={!draw} onClick={() => draw && g.submit(draw)}>
+        <Button
+          disabled={!g.can(game.drawCard)}
+          onClick={() => g.play(game.drawCard)}
+        >
           Draw
         </Button>
-        {pass && <Button onClick={() => g.submit(pass)}>Pass</Button>}
+        {g.can(game.pass) && (
+          <Button onClick={() => g.play(game.pass)}>Pass</Button>
+        )}
       </>
     );
   }
@@ -208,16 +202,13 @@ export function useCrazyEightsTable(
             if (!c.entity) return <CardBack size="md" color={BACK} />;
             const { id } = c.entity;
             const props = c.entity.props;
-            const playable = !!playInput(id);
+            const playable = canPlay(id);
             return (
               <button
                 type="button"
                 disabled={!myTurn}
                 onClick={() => setSelected(id === chosen ? null : id)}
-                onDoubleClick={() => {
-                  const input = playInput(id);
-                  if (input) void g.submit(input);
-                }}
+                onDoubleClick={() => playable && play(id)}
                 aria-pressed={id === chosen}
                 aria-label={`${props.color} ${props.value}${playable ? "" : ", can't play"}`}
                 className={clsx(
@@ -252,7 +243,7 @@ export function useCrazyEightsTable(
                   : "No winner."}
             </div>
           </div>
-          <Button variant="primary" onClick={() => again && g.submit(again)}>
+          <Button variant="primary" onClick={() => g.play(game.again)}>
             Play again
           </Button>
         </Overlay>

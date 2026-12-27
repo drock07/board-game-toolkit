@@ -153,7 +153,7 @@ export const bomb = ability({
       [{ when: (s) => others(s).length === 0, then: step(explode) }],
       prompt(
         action("defuse", {
-          enumerate: (s) =>
+          legal: (s) =>
             others(s).map((e): { card: EntityId } => ({ card: e.id })),
           execute: (tx, { card: id }) => {
             tx.move(id, discard);
@@ -224,7 +224,7 @@ export const flow = seq(
             when: (s) => alive(s).includes(s.actor!),
             then: prompt(
               action("play", {
-                enumerate: plays,
+                legal: plays,
                 execute: (tx, { card: id, target }, actor) => {
                   const { name } = tx.entity(id).props as Card;
                   if (name === "Thorns") return tx.move(id, play.of(actor));

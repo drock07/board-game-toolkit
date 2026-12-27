@@ -1,15 +1,14 @@
 // The engine entry points, typed by the game's actions.
+import type { Moves } from "../describe.js";
 import {
   actors as actorsOf,
   check as checkInput,
-  legalInputs as legal,
-  legalMoves as moves,
+  describeMoves as described,
   apply as run,
   init as start,
   current as whose,
   type InitOptions,
 } from "../play.js";
-import type { RangedInput } from "../ranges.js";
 import type { Applied, PlayerId, State } from "../types.js";
 import {
   viewEvents as eventsFor,
@@ -44,28 +43,17 @@ export function check<V, Actions>(
   return checkInput(game, state, input);
 }
 
-/** Every input `player` could give now, or every actor's when no player is given. */
-export function legalInputs<V, Actions>(
-  game: Game<V, Actions>,
-  state: State<V>,
-  player?: PlayerId,
-): InputOf<Actions>[] {
-  return legal(game, state, player) as InputOf<Actions>[];
-}
-
 /**
- * What `player` could do now, or every actor when no player is given: `legal`
- * is ready to submit, and `ranges` holds the moves with a number to choose.
+ * What `player` may do now, or every actor when no player is given, as plain
+ * data. Ask about it with `ask`, or make whole moves with
+ * `/generate`'s `allMoves` and `randomMove`.
  */
-export function legalMoves<V, Actions>(
+export function describeMoves<V, Actions>(
   game: Game<V, Actions>,
   state: State<V>,
   player?: PlayerId,
-): { legal: InputOf<Actions>[]; ranges: RangedInput[] } {
-  return moves(game, state, player) as {
-    legal: InputOf<Actions>[];
-    ranges: RangedInput[];
-  };
+): Moves<InputOf<Actions>> {
+  return described(game, state, player) as Moves<InputOf<Actions>>;
 }
 
 export const current = whose;

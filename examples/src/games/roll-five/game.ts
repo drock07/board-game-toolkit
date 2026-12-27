@@ -148,7 +148,7 @@ export const roll = action("roll", {
 // #region hold
 export const toggleHold = action("toggleHold", {
   // The turn counts its rolls; holding after the last one changes nothing
-  enumerate: (s) =>
+  legal: (s) =>
     (turnNode.shown(s)?.counts.roll ?? 0) < MAX_ROLLS
       ? s.vars.dice.map((_, index) => ({ index }))
       : [],
@@ -160,7 +160,7 @@ export const toggleHold = action("toggleHold", {
 
 export const score = action("score", {
   // Roll first; then any category not scored yet
-  enumerate: (s) =>
+  legal: (s) =>
     s.vars.dice.length
       ? CATEGORIES.filter((c) => s.vars.scores[c] === null).map((category) => ({
           category,
