@@ -143,13 +143,11 @@ export const enemyAttack = effect("enemyAttack", {
 
 // #region playCard
 export const playCard = action("playCard", {
-  enumerate: (s) => s.entities(hand).map((e) => ({ card: e.id })),
-  validate(s, { card: id }) {
-    const played = s.entities(hand).find((e) => e.id === id);
-    if (!played) return "That card isn't in your hand";
-    if (played.props.cost > s.vars.player.energy) return "Not enough energy";
-    return true;
-  },
+  enumerate: (s) =>
+    s
+      .entities(hand)
+      .filter((e) => e.props.cost <= s.vars.player.energy)
+      .map((e) => ({ card: e.id })),
   // The turn stays open: play as many cards as energy allows
   execute(tx, { card: id }) {
     const played = tx.entities(hand).find((e) => e.id === id)!.props;

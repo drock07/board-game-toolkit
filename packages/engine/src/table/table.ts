@@ -2,12 +2,13 @@ import {
   actors,
   apply,
   init,
-  legalInputs,
+  legalMoves,
   replay,
   view,
   viewEvents,
 } from "../define/play.js";
 import type { Game, InputOf } from "../define/types.js";
+import type { RangedInput } from "../ranges.js";
 import { seededRandom, type Random } from "../rng.js";
 import type { GameEvent, PlayerId, State, View } from "../types.js";
 import {
@@ -26,7 +27,13 @@ import {
  */
 export type Bot<V, I> = (
   legal: readonly I[],
-  ctx: { view: View<V>; player: PlayerId; random: Random },
+  ctx: {
+    view: View<V>;
+    player: PlayerId;
+    random: Random;
+    /** Moves with a number to choose. Make one an input with `fillRanges`. */
+    ranges: readonly RangedInput[];
+  },
 ) => I | Promise<I>;
 
 /** Who answers a seat's prompts: a person, or a bot. */
@@ -562,20 +569,19 @@ export class GameTable<V, Actions> {
   private postOpen(to: Iterable<Connection<V, InputOf<Actions>>>) {
     const over = this.state.status === "finished";
     const who = over ? [] : actors(this.game, this.state);
-    const legal = new Map(
-      who.map((p) => [p, legalInputs(this.game, this.state, p)]),
+    const moves = new Map(
+      who.map((p) => [p, legalMoves(this.game, this.state, p)]),
     );
-    for (const c of to)
+    for (const c of to) {
+      const mine = this.answersFor(c.seats).filter((s) => moves.has(s));
       this.post(c, {
         type: "open",
         part: this.part,
         actors: who,
-        legal: Object.fromEntries(
-          this.answersFor(c.seats)
-            .filter((s) => legal.has(s))
-            .map((s) => [s, legal.get(s)!]),
-        ),
+        legal: Object.fromEntries(mine.map((s) => [s, moves.get(s)!.legal])),
+        ranges: Object.fromEntries(mine.map((s) => [s, moves.get(s)!.ranges])),
       });
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -714,8 +720,9 @@ export class GameTable<V, Actions> {
     for (const player of actors(this.game, this._state)) {
       const bot = this.roster.find((p) => p.id === player)?.controller;
       if (typeof bot !== "function") continue;
-      const legal = legalInputs(this.game, this._state, player);
-      if (legal.length) return { player, bot, legal };
+      const moves = legalMoves(this.game, this._state, player);
+      if (moves.legal.length || moves.ranges.length)
+        return { player, bot, ...moves };
     }
     return undefined;
   }
@@ -739,6 +746,7 @@ export class GameTable<V, Actions> {
       player,
       bot,
       legal,
+      ranges,
     }: NonNullable<ReturnType<GameTable<V, Actions>["nextBotTurn"]>>,
     at: State<V>,
   ) {
@@ -747,6 +755,7 @@ export class GameTable<V, Actions> {
         view: view(this.game, at, player),
         player,
         random: this.botRandom,
+        ranges,
       });
       // A restart, or another input, made this answer stale
       if (at !== this._state) return;

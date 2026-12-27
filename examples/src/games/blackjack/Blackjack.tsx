@@ -74,6 +74,8 @@ function Hand({
   );
 }
 
+const CHIPS = [1, 5, 10, 25, 50, 100];
+
 export default function Blackjack() {
   // #region host
   const [table] = useState(() => new GameTable(blackjack, { players: ["p1"] }));
@@ -86,7 +88,8 @@ export default function Blackjack() {
 
   const { vars } = g.view;
   // What the game waits on, by its prompt's label
-  const label = g.legal.length ? g.view.waiting[0]?.label : undefined;
+  const label =
+    g.legal.length || g.ranges.length ? g.view.waiting[0]?.label : undefined;
   // Zones list the top first; show cards in the order they were dealt
   const player = zoneCards(g.view, playerZone);
   const dealer = zoneCards(g.view, dealerZone);
@@ -103,6 +106,12 @@ export default function Blackjack() {
       lose: bust ? "Bust!" : "Dealer wins.",
     })[r];
 
+  // #region bets
+  // The rules allow any amount in a range; the chips are this page's choice
+  const most = g.ranges.find(game.placeBet.isRanged)?.args.amount.max ?? 0;
+  const bets = most ? [...CHIPS.filter((c) => c < most), most] : [];
+  // #endregion bets
+
   let actions = null;
   const go = g.legal.find(game.next.is);
   if (label === "Place a bet") {
@@ -110,16 +119,14 @@ export default function Blackjack() {
       <div className="flex flex-col items-center gap-2">
         <span className="eyebrow">Place a bet</span>
         <div className="flex flex-wrap justify-center gap-2">
-          {g.legal.filter(game.placeBet.is).map((input) => {
-            const { amount } = input.args;
-            return (
-              <OptionButton key={amount} onClick={() => g.submit(input)}>
-                {amount === vars.bankroll
-                  ? `All in · $${amount}`
-                  : `$${amount}`}
-              </OptionButton>
-            );
-          })}
+          {bets.map((amount) => (
+            <OptionButton
+              key={amount}
+              onClick={() => g.submit(game.placeBet.by(g.viewer, { amount }))}
+            >
+              {amount === most ? `All in · $${amount}` : `$${amount}`}
+            </OptionButton>
+          ))}
         </div>
       </div>
     );

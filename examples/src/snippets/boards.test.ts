@@ -38,7 +38,7 @@ test("taking moves a factory's tiles into one of your lines", () => {
   expect(s.vars.taken.ann).toBe(4);
   // An empty factory, and one that doesn't exist
   expect(check(market, s, take.by("bob", { factory: 3, line: 0 }))).toBe(
-    "Take from a factory with tiles",
+    "That move isn't available",
   );
   expect(check(market, s, take.by("bob", { factory: 99, line: 0 }))).toBe(
     "That move isn't available",

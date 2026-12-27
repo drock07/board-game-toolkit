@@ -10,9 +10,10 @@ import {
   apply,
   check,
   init,
-  legalInputs,
+  legalMoves,
   type InitOptions,
 } from "../play.js";
+import { fillRanges, type RangedInput } from "../ranges.js";
 import { seededRandom, type Random } from "../rng.js";
 import { hashJson } from "../serialize.js";
 import type {
@@ -27,10 +28,20 @@ import type {
 import { replay, view, viewEvents } from "../views.js";
 import { canSee } from "../zones.js";
 
-/** A bot that picks uniformly from the legal inputs it's given, seeded. */
+/** A bot that picks uniformly from the moves it's given, then a number for each range, seeded. */
 export function randomBot(seed: string) {
   const random = seededRandom(seed);
-  return <I extends RawInput>(legal: readonly I[]): I => random.pick(legal);
+  return <I extends RawInput>(
+    legal: readonly I[],
+    ctx?: { ranges?: readonly RangedInput[] },
+  ): I => {
+    const i = random.int(legal.length + (ctx?.ranges?.length ?? 0));
+    if (i < legal.length) return legal[i]!;
+    return fillRanges(
+      ctx!.ranges![i - legal.length]!,
+      (r) => r.min + random.int(r.max - r.min + 1),
+    ) as unknown as I;
+  };
 }
 
 /** Every entity a player may not see must be a placeholder in their view. */
@@ -136,7 +147,15 @@ export function fuzz<V>(
         step < opts.maxInputs && s.status === "running";
         step++, inputs++
       ) {
-        const legal = legalInputs(game, s);
+        const { legal: complete, ranges } = legalMoves(game, s);
+        // Both ends of every range are checked, and played as often as the rest
+        const legal = [
+          ...complete,
+          ...ranges.flatMap((r) => [
+            fillRanges(r, (x) => x.min),
+            fillRanges(r, (x) => x.max),
+          ]),
+        ];
         if (legal.length === 0) throw new Error("No legal input");
         for (const input of legal) {
           const ok = check(game, s, input);
@@ -145,7 +164,7 @@ export function fuzz<V>(
               `legalInputs offered an input check rejects: ${ok}`,
             );
         }
-        const out = apply(game, s, bot(legal));
+        const out = apply(game, s, bot(legal, { ranges }));
         if (!out.ok) throw new Error(out.reason);
         checkEvents(game, s, out.events, out.state);
         s = out.state;
@@ -233,7 +252,12 @@ export function record<V>(
  */
 export type SyncBot<V, I> = (
   legal: readonly I[],
-  ctx: { view: View<V>; player: PlayerId; random: Random },
+  ctx: {
+    view: View<V>;
+    player: PlayerId;
+    random: Random;
+    ranges: readonly RangedInput[];
+  },
 ) => I;
 
 /**
@@ -261,10 +285,13 @@ export function playBots<V, I extends RawInput>(
     // `anyone` window, seats with nothing to answer are still actors
     let player: PlayerId | undefined;
     let legal: I[] = [];
+    let ranges: RangedInput[] = [];
     for (const p of actors(game, s)) {
       if (!botFor(p)) continue;
-      legal = legalInputs(game, s, p) as I[];
-      if (legal.length) {
+      const moves = legalMoves(game, s, p);
+      legal = moves.legal as I[];
+      ranges = moves.ranges;
+      if (legal.length || ranges.length) {
         player = p;
         break;
       }
@@ -274,6 +301,7 @@ export function playBots<V, I extends RawInput>(
       view: view(game, s, player),
       player,
       random,
+      ranges,
     });
     const out = apply(game, s, input);
     if (!out.ok)

@@ -39,8 +39,7 @@ in the public hand. See [Views](/board-game-toolkit/concepts/views/).
   Its `validate` keeps it out of the legal inputs when the deck is empty, with
   a reason a UI can show.
 - **`discard`**: `enumerate` lists one input per card in hand, so the page
-  knows which cards are playable. `validate` checks every input, including
-  ones `enumerate` didn't offer.
+  knows which cards are playable, and any other card is rejected.
 - **`shuffleBack`**: two ops in one transaction, a `move` and a `shuffle`.
   Each op is its own event, in order.
 

@@ -1,6 +1,6 @@
 ---
 title: Designing action args
-description: Choose the shape of a move, list the moves with enumerate, and decide what's legal with validate.
+description: Choose the shape of a move, list the legal moves with enumerate, and use a range for an amount.
 sidebar:
   order: 2
 ---
@@ -30,57 +30,64 @@ An object with named fields reads better than a bare number, and leaves room
 to add a field later. For a zone in a family, pass its index and turn it back
 into a zone with the handle, `factory.at(index)`.
 
-## enumerate lists moves and types them
+## enumerate lists the legal moves
 
 `enumerate(s, actor)` returns an array with one element per move:
 
 <Source file="snippets/boards.ts" region="take" />
 
-It does two jobs:
+It does three jobs:
 
-- **It lists the moves.** `legalInputs`, bots, `fuzz` and `seat.legal` in a UI
+- **It decides what's legal.** An input is legal when its args equal one of
+  the moves listed. So list exactly what the actor may do now: an empty
+  factory isn't offered, and neither is a card they can't afford.
+- **It offers the moves.** `legalInputs`, bots, `fuzz` and `seat.legal` in a UI
   all find moves here.
 - **It types the args.** It returns an array of `{ factory: number; line:
-number }`, so that's what `args` is in `validate` and `execute`, and what
+number }`, so that's what `args` is in `execute`, and what
   `take.by(player, args)` accepts. You never write the type yourself.
 
-## validate decides what's legal
+A client can send anything, but anything not listed is rejected with "That move
+isn't available": someone else's card, an index that doesn't exist, args with a
+field missing or one too many. `execute` only ever sees args you listed.
 
-`validate` is optional. Whether you write one changes how an input is checked:
+## A range for an amount
 
-|                      | Without `validate`                   | With `validate`                       |
-| -------------------- | ------------------------------------ | ------------------------------------- |
-| An input is legal if | its args equal one `enumerate` lists | `validate` returns `true`             |
-| The reason, if not   | "That move isn't available"          | the string you return                 |
-| `enumerate` may list | exactly the legal moves              | more (they're filtered out), or fewer |
+Some moves have too many values to list. Blackjack takes any whole amount up to
+the bankroll, so the field is a **range**:
 
-`validate` **replaces** the check against `enumerate`; it doesn't add to it.
-So it has to test everything that matters, including things `enumerate` made
-sure of, like whose card it is.
+<Source file="games/blackjack/game.ts" region="placeBet" />
 
-Write a `validate` when:
+- **`range(min, max)`** means any whole number from `min` to `max`, both
+  included. If `max` is below `min`, the move isn't offered.
+- **`execute` gets a number**, not the range: `amount` is typed as `number`.
+- **A bet outside it is rejected with a reason**: `"amount" must be a whole
+number from 1 to 100`.
 
-- **There are too many moves to list.** Blackjack enumerates a few chip
-  amounts, and its `validate` accepts any whole amount up to the bankroll.
-- **Players should know why.** "That card doesn't match" helps more than
-  "That move isn't available".
-- **Listing is slow.** Without a `validate`, every input runs `enumerate`.
+A range can depend on the args beside it, because each element has its own.
+This takes some tokens from one stack, up to what that stack holds:
 
-Otherwise leave it out, and have `enumerate` list only legal moves.
+<Source file="snippets/ranges.ts" region="take" />
 
-### Args that don't exist
+A range has to be a field of the args. One nested deeper, or in place of the
+args, throws.
 
-A client can send anything, so `validate` may get an index or an id that isn't
-in the game. Reading one, as in `s.count(factory.at(99))` or
-`s.entity("card#999")`, throws, and the engine turns that into a rejection.
-You don't need to check that a zone or an entity exists first.
+A move with a range isn't ready to submit until someone picks the number, so
+it's kept out of `legalInputs` and `seat.legal`. `legalMoves(game, state,
+player)` returns both kinds, as `legal` and `ranges`, and a UI has
+`seat.ranges`: see
+[Building the UI](/board-game-toolkit/guides/react-ui/#a-move-with-a-range).
+When the choices are few enough for a button each, list them instead, as
+[Sealed Bids](/board-game-toolkit/examples/sealed-bids/) does.
 
-If the args are ones your own `enumerate` lists, the error is thrown as usual:
-that's a bug in the rules, not a bad input.
+## validate is for actions without args
 
-The engine doesn't check that args have the right **shape**. On a server,
-check that before calling `apply`; see
-[Running on a server](/board-game-toolkit/guides/server/).
+An action without args has nothing to list. It's always legal, unless it has a
+`validate(s, actor)` that returns a reason why not:
+
+<Source file="games/sandbox/game.ts" region="draw" />
+
+An action has one or the other: writing both is an error.
 
 ## When the types go wrong
 
@@ -92,8 +99,8 @@ it returns.
   object in parentheses: `.map((c) => ({ id: c.id }))`.
 - **"No overload matches this call".** `action` has two forms, with args and
   without, and TypeScript reports both. Read the error under **Overload 1**.
-  Often `validate` returns a `boolean`: it must return `true` or a reason, so
-  write `ok || "Why not"` rather than `ok`.
+  For an action without args, often `validate` returns a `boolean`: it must
+  return `true` or a reason, so write `ok || "Why not"` rather than `ok`.
 - **A name is typed as `string`.** `[{ color: "red" }]` widens. List the names
   from an `as const` array, as Crazy Eights does with `COLORS`.
 
@@ -103,4 +110,4 @@ it returns.
   to a button.
 - [prompt](/board-game-toolkit/reference/flow/prompt/): which actions a
   player is offered.
-- [Bots](/board-game-toolkit/guides/bots/): they play what `enumerate` lists.
+- [Bots](/board-game-toolkit/guides/bots/): they play the moves `enumerate` lists.

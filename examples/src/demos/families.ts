@@ -21,17 +21,17 @@ const { rules, action, loop, prompt } = define<{ moves: number }>({
 
 // #region game
 const take = action("take", {
-  enumerate: () => [0, 1, 2].map((pile) => ({ pile })),
-  validate: (s) => (s.count(pool) ? true : "The pool is empty"),
+  enumerate: (s) => (s.count(pool) ? [0, 1, 2].map((pile) => ({ pile })) : []),
   execute: (tx, { pile }, actor) => {
     tx.moveTop(pool, piles.of(actor, pile));
     tx.vars.moves++;
   },
 });
 const shift = action("shift", {
-  enumerate: () => [0, 1, 2].map((from) => ({ from })),
-  validate: (s, { from }, actor) =>
-    s.count(piles.of(actor, from)) ? true : "That pile is empty",
+  enumerate: (s, actor) =>
+    [0, 1, 2]
+      .filter((from) => s.count(piles.of(actor, from)) > 0)
+      .map((from) => ({ from })),
   execute: (tx, { from }, actor) => {
     // To the bottom of the next pile along
     tx.moveTop(piles.of(actor, from), piles.of(actor, (from + 1) % 3), 1, {

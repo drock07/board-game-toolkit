@@ -3,11 +3,13 @@ import {
   actors as actorsOf,
   check as checkInput,
   legalInputs as legal,
+  legalMoves as moves,
   apply as run,
   init as start,
   current as whose,
   type InitOptions,
 } from "../play.js";
+import type { RangedInput } from "../ranges.js";
 import type { Applied, PlayerId, State } from "../types.js";
 import {
   viewEvents as eventsFor,
@@ -49,6 +51,21 @@ export function legalInputs<V, Actions>(
   player?: PlayerId,
 ): InputOf<Actions>[] {
   return legal(game, state, player) as InputOf<Actions>[];
+}
+
+/**
+ * What `player` could do now, or every actor when no player is given: `legal`
+ * is ready to submit, and `ranges` holds the moves with a number to choose.
+ */
+export function legalMoves<V, Actions>(
+  game: Game<V, Actions>,
+  state: State<V>,
+  player?: PlayerId,
+): { legal: InputOf<Actions>[]; ranges: RangedInput[] } {
+  return moves(game, state, player) as {
+    legal: InputOf<Actions>[];
+    ranges: RangedInput[];
+  };
 }
 
 export const current = whose;

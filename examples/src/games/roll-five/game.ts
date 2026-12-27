@@ -147,16 +147,11 @@ export const roll = action("roll", {
 
 // #region hold
 export const toggleHold = action("toggleHold", {
-  enumerate: () => [0, 1, 2, 3, 4].map((index) => ({ index })),
-  validate(s, { index }) {
-    if (s.vars.dice.length === 0) return "Roll first";
-    // The turn counts its rolls; holding after the last one changes nothing
-    if ((turnNode.shown(s)?.counts.roll ?? 0) >= MAX_ROLLS)
-      return "No rolls left";
-    if (!Number.isInteger(index) || index < 0 || index > 4)
-      return "No such die";
-    return true;
-  },
+  // The turn counts its rolls; holding after the last one changes nothing
+  enumerate: (s) =>
+    (turnNode.shown(s)?.counts.roll ?? 0) < MAX_ROLLS
+      ? s.vars.dice.map((_, index) => ({ index }))
+      : [],
   execute(tx, { index }) {
     tx.vars.held[index] = !tx.vars.held[index];
   },
@@ -164,13 +159,13 @@ export const toggleHold = action("toggleHold", {
 // #endregion hold
 
 export const score = action("score", {
-  enumerate: () => CATEGORIES.map((category) => ({ category })),
-  validate(s, { category }) {
-    if (s.vars.dice.length === 0) return "Roll first";
-    if (!CATEGORIES.includes(category)) return "No such category";
-    if (s.vars.scores[category] !== null) return "Already scored";
-    return true;
-  },
+  // Roll first; then any category not scored yet
+  enumerate: (s) =>
+    s.vars.dice.length
+      ? CATEGORIES.filter((c) => s.vars.scores[c] === null).map((category) => ({
+          category,
+        }))
+      : [],
   execute(tx, { category }) {
     const { dice } = tx.vars;
     // An extra Roll Five earns a bonus once the Roll Five box holds 50

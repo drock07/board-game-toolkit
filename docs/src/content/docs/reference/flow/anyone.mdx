@@ -28,8 +28,8 @@ A coin lands; whoever grabs it first scores.
 ## Who and legality
 
 `anyone` offers every action to everyone in `who`. Which of them may
-actually take which action is up to the actions themselves: their
-`validate` gets the `actor`, and returns a reason when that player can't.
+actually take which action is up to the actions themselves: `enumerate` and
+`validate` both get the `actor`.
 
 Plus Two's reaction window waits on everyone but the last stacker. Any of
 them may stack a +2 they hold; only the current victim may take the

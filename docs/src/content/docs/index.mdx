@@ -44,9 +44,9 @@ import Step from "../../components/Step.astro";
   <div class="flex flex-col gap-10">
     <Step n={1} title="Write the actions">
       <Fragment slot="text">
-        An action lists its legal arguments for bots and UIs, validates any
-        input, and changes the state through a transaction. Its arguments are
-        typed from what it lists.
+        An action lists its legal moves, for bots and UIs, and changes the state
+        through a transaction. Any other input is rejected, and its arguments
+        are typed from what it lists.
       </Fragment>
       <Source file="games/tic-tac-toe/game.ts" region="actions" />
     </Step>

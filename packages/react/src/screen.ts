@@ -3,6 +3,7 @@ import {
   type Game,
   type InputOf,
   type PlayerId,
+  type RangedInput,
   type View,
   type ViewEvent,
 } from "@drock07/board-game-toolkit-engine";
@@ -80,6 +81,13 @@ export interface SeatSnapshot<V, Actions> {
    * seat.legal.filter(placeMark.is).find((i) => i.args.index === 4);
    */
   legal: readonly InputOf<Actions>[];
+  /**
+   * The seat's moves with a number to choose, such as a bet: each arg that
+   * takes one is a `Range`, with its `min` and `max`. Not in `legal`, and
+   * empty whenever that is closed. Narrow them with an action's `isRanged`,
+   * and submit one with the action's `by`.
+   */
+  ranges: readonly RangedInput[];
   /** The seat's events so far, oldest first, up to `logLimit`. */
   log: readonly ViewEvent<V>[];
 }
@@ -451,12 +459,16 @@ export class GameScreen<V, Actions> {
       const legal =
         (!moving.has(player) && open?.legal[player]) ||
         (NONE as readonly InputOf<Actions>[]);
+      const ranges =
+        (!moving.has(player) && open?.ranges[player]) ||
+        (NONE as readonly RangedInput[]);
       const was = seat.snapshot;
       if (
         was &&
         seat.from?.view === seat.view &&
         seat.from.closed === closed &&
         was.legal === legal &&
+        was.ranges === ranges &&
         was.log === seat.log
       )
         continue;
@@ -465,6 +477,7 @@ export class GameScreen<V, Actions> {
         player,
         view: closed ? { ...seat.view, waiting: [] } : seat.view,
         legal,
+        ranges,
         log: seat.log,
       };
     }

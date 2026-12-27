@@ -1,5 +1,6 @@
 // The typed authoring layer: readers and transactions, actions, authored
 // nodes, games, the node-builder registry, abilities and `Core`.
+import type { ArgsOf, Ranged, RangedInput } from "../ranges.js";
 import type {
   AbilityNode,
   ActionImpl,
@@ -45,8 +46,11 @@ type By<N extends string, A> = [A] extends [void]
   ? (player: PlayerId) => Input<N, void>
   : (player: PlayerId, args: A) => Input<N, A>;
 
-/** A named action. Get one back from a game with `game.action(name)`. */
-export interface Action<V, N extends string, A> {
+/**
+ * A named action. Get one back from a game with `game.action(name)`. `P` is
+ * what `enumerate` lists, which differs from the args `A` where it has ranges.
+ */
+export interface Action<V, N extends string, A, P = A> {
   readonly name: N;
   /** The input that plays this action, by `player`. */
   readonly by: By<N, A>;
@@ -57,6 +61,13 @@ export interface Action<V, N extends string, A> {
    * seat.legal.filter(placeMark.is).find((i) => i.args.index === 4);
    */
   readonly is: (input: { action: string }) => input is Input<N, A>;
+  /**
+   * Narrows a move from `seat.ranges` to this action, so its ranges are typed.
+   *
+   * @example
+   * seat.ranges.find(placeBet.isRanged)?.args.amount.max;
+   */
+  readonly isRanged: (input: RangedInput) => input is RangedInput<N, Ranged<P>>;
   readonly impl: ActionImpl<V>;
   readonly __vars?: V;
 }
@@ -73,42 +84,33 @@ export interface PlainActionDef<V> {
 }
 
 /**
- * An action with args. `V` is your vars, and `A` the args: whatever shape
- * `enumerate` returns an array of.
+ * An action with args. `V` is your vars, and `P` whatever `enumerate` returns
+ * an array of. The args are the same shape, with a number for each `range`.
  */
-export interface ActionDef<V, A> {
+export interface ActionDef<V, P> {
   /**
-   * Lists the args the player could pass, one element per move. Bots, `fuzz`
-   * and `legalInputs` find moves here.
+   * Lists the legal moves: exactly the args the player may pass now, one
+   * element per move. An input is legal when its args equal one of them, and
+   * bots, `fuzz` and `legalInputs` find moves here.
    *
-   * Its return type is also the type of `args` in `validate`, `execute` and
-   * `by`. The shape is yours, but an input is sent and saved, so keep it to
-   * small JSON: indexes, ids and names, not entities.
+   * Its return type is also the type of `args` in `execute` and `by`. The
+   * shape is yours, but an input is sent and saved, so keep it to small JSON:
+   * indexes, ids and names, not entities.
    *
-   * With a `validate`, the list may hold moves that are illegal now, which
-   * `legalInputs` filters out, and may leave out legal ones.
+   * For a number with too many values to list, make the field a `range`.
    *
    * @param s - The game as it is now, read-only.
    * @param actor - The player who would act.
    *
    * @example
    * enumerate: (s, actor) => s.entities(hand.of(actor)).map((c) => ({ id: c.id })),
-   */
-  enumerate(s: Reader<V>, actor: PlayerId): A[];
-  /**
-   * Decides whether an input is legal: `true`, or a reason to show the player.
    *
-   * Optional. Without it, args are legal when they equal one that
-   * `enumerate` lists. With it, it alone decides: `enumerate` is not
-   * checked too, so test everything about `args` that matters, including
-   * whose card it is. Args naming a zone or entity that doesn't exist are
-   * rejected when reading it throws.
-   *
-   * @param s - The game as it is now, read-only.
-   * @param args - What the player sent. Its type isn't checked at runtime.
-   * @param actor - The player acting.
+   * @example
+   * enumerate: (s) => [{ amount: range(1, s.vars.bankroll) }],
    */
-  validate?(s: Reader<V>, args: A, actor: PlayerId): true | string;
+  enumerate(s: Reader<V>, actor: PlayerId): P[];
+  /** Only for an action without args. Here, `enumerate` decides what's legal. */
+  validate?: never;
   /**
    * Changes the state through `tx`, once the input is known to be legal.
    *
@@ -116,7 +118,7 @@ export interface ActionDef<V, A> {
    * @param args - The legal args.
    * @param actor - The player acting.
    */
-  execute(tx: Tx<V>, args: A, actor: PlayerId): ActionResult;
+  execute(tx: Tx<V>, args: ArgsOf<P>, actor: PlayerId): ActionResult;
 }
 
 /**
@@ -195,7 +197,9 @@ type NameOf<Actions> = Actions extends { name: infer N extends string }
  * | { player: string; action: "again"; args: void }
  */
 export type InputOf<Actions> =
-  Actions extends Action<infer _V, infer N, infer A> ? Input<N, A> : never;
+  Actions extends Action<infer _V, infer N, infer A, infer _P>
+    ? Input<N, A>
+    : never;
 /** Any input of a game: `GameInput<typeof ticTacToe>`. See `InputOf`. */
 export type GameInput<G> =
   G extends Game<infer _V, infer Actions> ? InputOf<Actions> : never;
@@ -309,7 +313,10 @@ export interface Core<V> {
      *   execute: (tx, { id }) => tx.move(id, table),
      * });
      */
-    <N extends string, A>(name: N, def: ActionDef<V, A>): Action<V, N, A>;
+    <N extends string, P>(
+      name: N,
+      def: ActionDef<V, P>,
+    ): Action<V, N, ArgsOf<P>, P>;
     /** Something a player can do, without args: `action("pass", { execute: () => {} })`. */
     <N extends string>(name: N, def: PlainActionDef<V>): Action<V, N, void>;
   };

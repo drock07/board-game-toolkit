@@ -4,7 +4,6 @@ import {
   entity,
   zone,
   type Entity,
-  type EntityId,
   type PlayerId,
   type Reader,
 } from "@drock07/board-game-toolkit-engine";
@@ -65,13 +64,6 @@ const { rules, action, loop, seq, step, turns, prompt, outcomes } =
 // #region actions
 export const playCard = action("playCard", {
   enumerate: (s, actor) => playable(s, actor).map((e) => ({ card: e.id })),
-  validate(s, { card: id }: { card: EntityId }, actor) {
-    if (!s.entities(hand.of(actor)).some((e) => e.id === id))
-      return "That card isn't in your hand";
-    if (!playable(s, actor).some((e) => e.id === id))
-      return "That card doesn't match";
-    return true;
-  },
   execute(tx, { card: id }) {
     tx.move(id, discard);
     const top = topCard(tx);
@@ -113,8 +105,6 @@ export const pass = action("pass", {
 // #region setColor
 export const setColor = action("setColor", {
   enumerate: () => COLORS.map((color) => ({ color })),
-  validate: (_s, { color }) =>
-    COLORS.includes(color) ? true : "Pick one of the four colors",
   execute(tx, { color }) {
     tx.vars.activeColor = color;
   },

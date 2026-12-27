@@ -56,3 +56,24 @@ describe.each(catalog.filter((e) => PORTED.has(e.slug)))(
     });
   },
 );
+
+test("Blackjack's page offers the chips you can afford, and all in", async () => {
+  const entry = catalog.find((e) => e.slug === "blackjack")!;
+  render(
+    <EntryContext value={entry}>
+      <Suspense fallback="loading">
+        <entry.Page />
+      </Suspense>
+    </EntryContext>,
+  );
+  await screen.findByRole("button", { name: "$1" });
+  const chips = screen
+    .getAllByRole("button")
+    .map((b) => b.textContent)
+    .filter((t) => t?.includes("$"));
+  expect(chips).toEqual(["$1", "$5", "$10", "$25", "$50", "All in · $100"]);
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "$25" }));
+  });
+  expect(screen.queryByRole("button", { name: "$1" })).toBeNull();
+});

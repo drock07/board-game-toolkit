@@ -42,9 +42,9 @@ hand and turns up the first discard:
 
 <Source file="games/crazy-eights/game.ts" region="rules" />
 
-An action that names a card must check that the actor holds it. Inputs are
-just data, so a player can send any card's id; `validate` is what stops them
-playing someone else's:
+Inputs are just data, so a player can send any card's id. `playCard` lists only
+cards in the actor's own hand, and anything it doesn't list is rejected, so
+nobody can play someone else's:
 
 <Source file="games/crazy-eights/game.ts" region="actions" />
 

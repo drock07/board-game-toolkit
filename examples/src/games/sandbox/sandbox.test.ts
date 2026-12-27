@@ -31,7 +31,7 @@ test("draw, discard and shuffle back; the table never closes", () => {
   expect(s.zones[hand.id]).toEqual([top]);
   expect(apply(sandbox, s, discard.by("p1", { card: "nope" }))).toEqual({
     ok: false,
-    reason: "That card isn't in your hand",
+    reason: "That move isn't available",
   });
   expect(legalInputs(sandbox, s, "p1")).toEqual([
     draw.by("p1"),

@@ -45,12 +45,6 @@ export const take = action("take", {
       .map((_, i) => i)
       .filter((i) => s.count(factory.at(i)) > 0)
       .flatMap((i) => LINES.map((l) => ({ factory: i, line: l }))),
-  validate: (s, { factory: i, line: l }) =>
-    s.count(factory.at(i)) > 0
-      ? LINES.includes(l)
-        ? true
-        : "No such line"
-      : "Take from a factory with tiles",
   execute(tx, { factory: i, line: l }, actor) {
     const tiles = tx.entities(factory.at(i)).map((t) => t.id);
     tx.move(tiles, line.of(actor, l));

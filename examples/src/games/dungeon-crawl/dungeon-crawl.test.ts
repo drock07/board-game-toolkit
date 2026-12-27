@@ -67,7 +67,7 @@ describe("dungeon crawl", () => {
     expect(legalInputs(dungeonCrawl, s, "p1").filter(move.is)).toHaveLength(2);
     expect(apply(dungeonCrawl, s, move.by("p1", { row: 1, col: 1 }))).toEqual({
       ok: false,
-      reason: "You can only move to a neighboring room",
+      reason: "That move isn't available",
     });
   });
 

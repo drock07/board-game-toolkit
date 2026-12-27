@@ -1,4 +1,3 @@
-import { RulesError } from "./errors.js";
 import {
   boundActor,
   fiberIds,
@@ -12,6 +11,7 @@ import {
   stackOf,
 } from "./frames.js";
 import { jsonEqual } from "./json.js";
+import { hasRange, isOpen, matchArgs, type RangedInput } from "./ranges.js";
 import { seedRng } from "./rng.js";
 import { advance, contextFor, settle } from "./run.js";
 import { transact } from "./tx.js";
@@ -134,27 +134,25 @@ export function check<V>(
     return `"${input.action}" is not an action of the current prompt`;
   const impl = game.impl.actions[input.action]!;
   const s = reader(game, state, w.fiber);
-  const listed = () =>
-    impl.enumerate(s, input.player).some((a) => jsonEqual(a, input.args));
-  if (!impl.validate) return listed() || UNAVAILABLE;
-  try {
-    return impl.validate(s, input.args, input.player);
-  } catch (e) {
-    // Args may name a zone or entity that doesn't exist, since a client can
-    // send anything. If `enumerate` offers them, it's a bug in the rules.
-    if (e instanceof RulesError && !listed()) return UNAVAILABLE;
-    throw e;
+  if (impl.validate) {
+    const ok = impl.validate(s, input.player);
+    if (ok !== true) return ok;
   }
+  return matchArgs(impl.enumerate(s, input.player), input.args) ?? UNAVAILABLE;
 }
 
-/** Every input `player` could give now, or every actor's when no player is given. */
-export function legalInputs<V>(
+/**
+ * What `player` could do now, or every actor when no player is given: the
+ * moves ready to submit, and apart from them the ones with a range to fill.
+ */
+export function legalMoves<V>(
   game: GameDef<V>,
   state: State<V>,
   player?: PlayerId,
-): RawInput[] {
-  if (state.status === "finished") return [];
-  const out: RawInput[] = [];
+): { legal: RawInput[]; ranges: RangedInput[] } {
+  const legal: RawInput[] = [];
+  const ranges: RangedInput[] = [];
+  if (state.status === "finished") return { legal, ranges };
   for (const w of waitingFrames(game, state)) {
     const s = reader(game, state, w.fiber);
     for (const p of actorsOf(game, state, w).filter(
@@ -162,15 +160,23 @@ export function legalInputs<V>(
     )) {
       for (const action of w.kind.actions!(w.node, w.frame, p)) {
         const impl = game.impl.actions[action]!;
+        if (impl.validate && impl.validate(s, p) !== true) continue;
         for (const args of impl.enumerate(s, p)) {
-          if (!impl.validate || impl.validate(s, args, p) === true)
-            out.push({ player: p, action, args });
+          if (!hasRange(args)) legal.push({ player: p, action, args });
+          else if (isOpen(args)) ranges.push({ player: p, action, args });
         }
       }
     }
   }
-  return out;
+  return { legal, ranges };
 }
+
+/** Every complete input `player` could give now, or every actor's when no player is given. */
+export const legalInputs = <V>(
+  game: GameDef<V>,
+  state: State<V>,
+  player?: PlayerId,
+): RawInput[] => legalMoves(game, state, player).legal;
 
 export interface InitOptions {
   players: PlayerId[];

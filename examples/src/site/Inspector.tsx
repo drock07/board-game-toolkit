@@ -119,7 +119,7 @@ function Actions({ g }: { g: FrameGame }) {
     return <p className="text-sm text-subtle">Playing back events…</p>;
   if (g.view.status === "finished")
     return <p className="text-sm text-subtle">The game is over.</p>;
-  if (!g.legal.length) {
+  if (!g.legal.length && !g.ranges.length) {
     const others = g.view.waiting
       .map((w) => `${w.actors.join(", ")}${w.label ? ` (${w.label})` : ""}`)
       .join("; ");
@@ -134,6 +134,7 @@ function Actions({ g }: { g: FrameGame }) {
   for (const i of g.legal)
     counts.set(i.action, (counts.get(i.action) ?? 0) + 1);
   const mine = g.view.waiting.find((w) => w.actors.includes(g.viewer));
+  const ranged = new Set(g.ranges.map((i) => i.action));
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {mine?.label && (
@@ -143,6 +144,11 @@ function Actions({ g }: { g: FrameGame }) {
         <Chip key={action} on>
           {action}
           {n > 1 ? ` ×${n}` : ""}
+        </Chip>
+      ))}
+      {[...ranged].map((action) => (
+        <Chip key={`range ${action}`} on>
+          {action} (range)
         </Chip>
       ))}
     </div>

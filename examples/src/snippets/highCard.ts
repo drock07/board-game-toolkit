@@ -52,8 +52,6 @@ export const playCard = action("playCard", {
   // The only arg is which card; enumerate lists every legal choice
   enumerate: (s, actor) =>
     s.entities(hand.of(actor)).map((c) => ({ id: c.id })),
-  validate: (s, { id }, actor) =>
-    s.entity(id).zone === hand.of(actor).id ? true : "That isn't your card",
   execute(tx, { id }, actor) {
     const mine = tx.entities(hand.of(actor)).find((c) => c.id === id)!;
     tx.move(id, table);

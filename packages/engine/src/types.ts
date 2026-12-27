@@ -353,7 +353,9 @@ export interface Tx<V> extends Scoped {
 }
 
 export interface ActionImpl<V> {
-  validate?(s: Reader<V>, args: unknown, actor: PlayerId): true | string;
+  /** Only for an action without args: whether the player can do it now. */
+  validate?(s: Reader<V>, actor: PlayerId): true | string;
+  /** Exactly the legal args now. An entry may have a `Range` for a field. */
   enumerate(s: Reader<V>, actor: PlayerId): unknown[];
   /** May return a result for the waiting kind's `answered`. */
   execute(tx: Tx<V>, args: unknown, actor: PlayerId): unknown;

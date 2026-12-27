@@ -96,7 +96,7 @@ describe("crazy eights", () => {
     if (bad)
       expect(
         apply(crazyEights, s, playCard.by("p1", { card: bad.id })),
-      ).toEqual({ ok: false, reason: "That card doesn't match" });
+      ).toEqual({ ok: false, reason: "That move isn't available" });
     // Only the current player may play
     expect(legalInputs(crazyEights, s, "p2")).toEqual([]);
   });
