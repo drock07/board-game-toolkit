@@ -38,6 +38,7 @@ what's public. `useSeat(screen, player)` gives you one:
 | ------------- | ----------------------------------------------------------------- |
 | `seat.view`   | The game as this player may see it.                               |
 | `seat.legal`  | What this player may do now. Empty when it's someone else's turn. |
+| `seat.ranges` | Moves with a number to choose, like a bet, with its limits.       |
 | `seat.submit` | Plays an input. Resolves with why it was rejected, if it was.     |
 | `seat.log`    | The events this player has seen.                                  |
 
@@ -47,7 +48,7 @@ another for the public board. They all move through the game together.
 `useScreen(screen)` has what isn't any one seat's: `actors` (everyone who may
 act now), `playing`, `players`, and an online game's `status` and `waitingFor`.
 
-While events play back, `actors` and `legal` are both empty, so nobody can act
+While events play back, `actors`, `legal` and `ranges` are all empty, so nobody can act
 on a state they haven't seen yet.
 
 ## From a legal input to a click
@@ -71,9 +72,21 @@ click submits it. The same test can highlight it.
 - **`submit` returns a reason** if the input was rejected, and `undefined` if
   it was played. An input from `seat.legal` is only rejected if the game has
   moved on since.
-- **For a move that isn't listed**, build it. Blackjack's `enumerate` offers a
-  few bets, so a box for any amount would submit
-  `placeBet.by(seat.viewer, { amount })` and show the reason if it's rejected.
+
+### A move with a range
+
+An amount, like a bet, may have too many values for an input each. An action
+that uses a [range](/board-game-toolkit/guides/action-args/#a-range-for-an-amount)
+is in `seat.ranges` instead of `seat.legal`, with the lowest and highest number
+allowed. The action's `isRanged` finds it, and `by` builds the input:
+
+<Source file="snippets/BetForm.tsx" region="form" />
+
+How to offer the numbers is up to the page. Blackjack shows chips instead of a
+box, and leaves out the ones you can't afford.
+
+So `seat.legal` can be empty when it's this player's turn. To tell whose turn it
+is, use `actors`.
 
 ## Reading zones from a view
 

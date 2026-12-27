@@ -11,9 +11,10 @@ const { rules, action, loop, prompt } = define<{
 
 // #region game
 const paint = action("paint", {
-  enumerate: () => COLORS.map((color) => ({ color })),
-  validate: (s, { color }) =>
-    s.vars.squares.at(-1) === color ? "Pick a different color" : true,
+  enumerate: (s) =>
+    COLORS.filter((c) => c !== s.vars.squares.at(-1)).map((color) => ({
+      color,
+    })),
   execute: (tx, { color }) => void tx.vars.squares.push(color),
 });
 

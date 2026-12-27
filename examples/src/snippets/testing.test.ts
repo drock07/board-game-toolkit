@@ -58,8 +58,8 @@ test("fuzz reports a game where nobody can act", () => {
   );
   // A bug: once the total reaches 10 nothing is legal, but the game goes on
   const add = action("add", {
-    enumerate: () => [1, 2, 3].map((n) => ({ n })),
-    validate: (s, { n }) => (s.vars.total + n <= 10 ? true : "Too much"),
+    enumerate: (s) =>
+      [1, 2, 3].filter((n) => s.vars.total + n <= 10).map((n) => ({ n })),
     execute: (tx, { n }) => void (tx.vars.total += n),
   });
   const stuck = rules({

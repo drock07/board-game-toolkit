@@ -235,43 +235,30 @@ test("a host's wrong player count is a RangeError, not a definition bug", () => 
 
 // --- Args a client made up ----------------------------------------------------
 
-test("args naming a zone or entity that doesn't exist are rejected, not thrown", () => {
-  const { rules, action, prompt } = core();
+test("args naming something that doesn't exist are rejected, not thrown", () => {
   const slot = zone("slot", { holds: card, count: 3 });
-  const { rules: rules2, ...c2 } = define<Vars>({
+  const { rules, action, prompt } = define<Vars>({
     zones: [deck, hand, slot],
   }).withNodes(defaultNodes);
-  const place = c2.action("place", {
-    enumerate: () => [{ index: 1 }],
-    validate: (s, { index }) => s.count(slot.at(index)) === 0 || "Taken",
+  const place = action("place", {
+    enumerate: (s) =>
+      s.zones(slot).flatMap((z, index) => (s.count(z) ? [] : [{ index }])),
     execute() {},
   });
-  const placing = rules2({ players: 2, setup, flow: c2.prompt(place) });
+  const placing = rules({ players: 2, setup, flow: prompt(place) });
   const s = start(placing);
   assert.equal(check(placing, s, place.by("ann", { index: 2 })), true);
   assert.deepEqual(apply(placing, s, place.by("ann", { index: 99 })), {
     ok: false,
     reason: "That move isn't available",
   });
-
-  const play = action("play", {
-    enumerate: () => [] as { id: string }[],
-    validate: (s, { id }) => s.entity(id).zone === deck.id || "Not in the deck",
-    execute() {},
-  });
-  const playing = rules({ players: 2, setup, flow: prompt(play) });
-  assert.equal(
-    check(playing, start(playing), play.by("ann", { id: "card#9" })),
-    "That move isn't available",
-  );
 });
 
-test("a validate that throws on args enumerate lists is still a rules bug", () => {
+test("rules code that throws while deciding what's legal is a rules bug", () => {
   const { rules, action, prompt } = core();
   const undeclared = zone("undeclared", { holds: card });
   const play = action("play", {
-    enumerate: () => [{ n: 1 }],
-    validate: (s) => s.count(undeclared) === 0 || "Full",
+    enumerate: (s) => (s.count(undeclared) ? [] : [{ n: 1 }]),
     execute() {},
   });
   const pass = action("pass", {
@@ -284,4 +271,19 @@ test("a validate that throws on args enumerate lists is still a rules bug", () =
   throwsA(() => apply(game, s, play.by("ann", { n: 1 })), RulesError, re);
   throwsA(() => apply(game, s, pass.by("ann")), RulesError, re);
   throwsA(() => legalInputs(game, s), RulesError, re);
+});
+
+test("an action can't have both an enumerate and a validate", () => {
+  const { action } = core();
+  throwsA(
+    () =>
+      action("play", {
+        enumerate: () => [{ n: 1 }],
+        // @ts-expect-error -- enumerate alone decides
+        validate: () => true,
+        execute() {},
+      }),
+    GameDefinitionError,
+    /"play" has both an enumerate and a validate/,
+  );
 });

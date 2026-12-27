@@ -61,10 +61,6 @@ const { rules, action, loop, seq, step, turns, prompt } =
 export const placeMark = action("placeMark", {
   enumerate: (s) =>
     s.vars.marks.flatMap((m, index) => (m === null ? [{ index }] : [])),
-  validate: (s, { index }) =>
-    Number.isInteger(index) && s.vars.marks[index] === null
-      ? true
-      : "Pick an empty cell",
   execute(tx, { index }, actor) {
     tx.vars.marks[index] = markOf(tx.players, actor);
   },

@@ -1,6 +1,7 @@
 import {
   defaultNodes,
   define,
+  range,
   zone,
   type Reader,
   type Tx,
@@ -71,21 +72,16 @@ function revealHoleCard(tx: Tx<Vars>) {
 // #endregion reveal
 
 // #region actions
+// #region placeBet
 export const placeBet = action("placeBet", {
-  // Chip amounts plus all-in, not every amount (enumerate may be partial)
-  enumerate: (s) =>
-    [...new Set([1, 5, 10, 25, 50, 100, s.vars.bankroll])].map((amount) => ({
-      amount,
-    })),
-  validate: (s, { amount }) =>
-    Number.isInteger(amount) && amount > 0 && amount <= s.vars.bankroll
-      ? true
-      : `Bet a whole amount from 1 to ${s.vars.bankroll}`,
+  // Any whole amount you can afford: too many to list, so a range
+  enumerate: (s) => [{ amount: range(1, s.vars.bankroll) }],
   execute(tx, { amount }) {
     tx.vars.bet = amount;
     tx.vars.bankroll -= amount;
   },
 });
+// #endregion placeBet
 
 export const hit = action("hit", {
   validate: (s) => (totalIn(s, player) < 21 ? true : "You can't hit on 21"),

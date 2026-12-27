@@ -228,12 +228,6 @@ export const move = action("move", {
       row: s.vars.player.row + dr,
       col: s.vars.player.col + dc,
     })).filter((a) => inBounds(a.row, a.col)),
-  validate(s, { row, col }) {
-    const { row: r, col: c } = s.vars.player;
-    return inBounds(row, col) && Math.abs(row - r) + Math.abs(col - c) === 1
-      ? true
-      : "You can only move to a neighboring room";
-  },
   execute(tx, { row, col }) {
     Object.assign(tx.vars.player, { row, col });
     reveal(tx, row, col);
@@ -246,10 +240,6 @@ export const useItem = action("useItem", {
     s.vars.player.inventory.flatMap((item, index) =>
       item.type === "healthPotion" ? [{ index }] : [],
     ),
-  validate: (s, { index }) =>
-    s.vars.player.inventory[index]?.type === "healthPotion"
-      ? true
-      : "That isn't a potion",
   execute(tx, { index }) {
     const p = tx.vars.player;
     const [item] = p.inventory.splice(index, 1);

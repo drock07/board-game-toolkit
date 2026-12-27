@@ -8,7 +8,7 @@ sidebar:
 import Source from "../../../components/Source.astro";
 
 A bot plays a seat. It's a function the table calls whenever that seat may
-act, `(legal, { view, player, random }) => input`: it gets the seat's legal
+act, `(legal, { view, player, random, ranges }) => input`: it gets the seat's legal
 inputs and what the seat may see, and returns one of the inputs.
 
 - **`legal`** is the seat's [legal inputs](/board-game-toolkit/concepts/model/)
@@ -18,6 +18,8 @@ inputs and what the seat may see, and returns one of the inputs.
 - **`player`** is the seat it's playing.
 - **`random`** is a seeded generator for the bot's own choices, apart from
   the game's. Use it for tie-breaks, so games with bots replay.
+- **`ranges`** has the moves with a number to choose, like a bet, which aren't
+  in `legal`. See [Moves with a range](#moves-with-a-range).
 
 The table's `Bot` type may return a promise, for a bot that thinks in a
 Web Worker or asks a server. The testing entry point's `SyncBot` is the same
@@ -26,7 +28,8 @@ shape without the promise, so tests can play whole games synchronously. A
 
 ## The simplest bot
 
-`randomBot(seed)` picks uniformly among the legal inputs, from its own seeded
+`randomBot(seed)` picks uniformly among the moves, then a number for
+any range, from its own seeded
 generator. It's a fine first opponent, and what `fuzz` plays with.
 
 ## A bot of your own
@@ -100,14 +103,20 @@ Testing a bot is testing a claim about it. Tic-Tac-Toe's tests play minimax
 against itself and against `randomBot` for 20 seeds, and check that it always
 ties itself and never loses to random play.
 
-## Legal inputs come from enumerate
+## Moves with a range
 
-A bot can only play what `legalInputs` offers, and an action with args offers
-what its `enumerate` lists. If a bot never plays some move, check that
-`enumerate` lists it. `enumerate` may list less than `validate` accepts:
-Blackjack's bets enumerate chip amounts and all-in, so bots bet those, while
-its `validate` accepts any whole amount up to the bankroll. See
-[Designing action args](/board-game-toolkit/guides/action-args/).
+If an action's `enumerate` has a
+[range](/board-game-toolkit/guides/action-args/#a-range-for-an-amount), its
+moves are in `ranges` instead of `legal`. In a game where that's the only move,
+`legal` is empty. Find the move with the action's `isRanged`, and build the
+input with `by`. This one bets a tenth of what it may:
+
+<Source file="snippets/ranges.ts" region="bot" />
+
+`fillRanges(move, (range) => …)` does the same for any move, asking you for each
+number.
+
+If a bot never plays some move, check that the action's `enumerate` lists it.
 
 ## See also
 

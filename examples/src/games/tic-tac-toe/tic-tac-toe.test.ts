@@ -56,7 +56,7 @@ describe("tic-tac-toe", () => {
     expect(legalInputs(ticTacToe, s, idle)).toEqual([]);
     expect(apply(ticTacToe, s, placeMark.by(me, { index: 4 }))).toEqual({
       ok: false,
-      reason: "Pick an empty cell",
+      reason: "That move isn't available",
     });
     const wrong = apply(ticTacToe, s, placeMark.by(idle, { index: 0 }));
     expect(wrong.ok || wrong.reason).toMatch(/turn/);

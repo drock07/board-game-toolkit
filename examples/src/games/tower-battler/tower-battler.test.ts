@@ -78,7 +78,7 @@ describe("tower battler", () => {
     const another = ids(s, hand)[0]!;
     expect(
       apply(towerBattler, s, playCard.by("p1", { card: another })),
-    ).toEqual({ ok: false, reason: "Not enough energy" });
+    ).toEqual({ ok: false, reason: "That move isn't available" });
   });
 
   test("the enemy falling mid-turn wins at once (outcomes are checked after every action)", () => {

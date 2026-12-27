@@ -1,7 +1,8 @@
 import {
   apply,
   init,
-  legalInputs,
+  legalMoves,
+  range,
   replayInputs,
   view,
   type GameInput,
@@ -44,9 +45,9 @@ describe("blackjack", () => {
     const s = start("a");
     expect(s.vars).toEqual({ bankroll: 100, bet: 0, result: null });
     expect(waiting(s)).toBe("Place a bet");
-    expect(
-      new Set(legalInputs(blackjack, s, "p1").map((i) => i.action)),
-    ).toEqual(new Set(["placeBet"]));
+    const { legal, ranges } = legalMoves(blackjack, s, "p1");
+    expect(legal).toEqual([]);
+    expect(ranges.map((r) => r.args)).toEqual([{ amount: range(1, 100) }]);
     expect(s.zones[shoe.id]).toHaveLength(52);
   });
 
@@ -55,7 +56,7 @@ describe("blackjack", () => {
     for (const amount of [0, 101, 2.5]) {
       expect(apply(blackjack, s, placeBet.by("p1", { amount }))).toEqual({
         ok: false,
-        reason: "Bet a whole amount from 1 to 100",
+        reason: '"amount" must be a whole number from 1 to 100',
       });
     }
   });
@@ -137,10 +138,9 @@ describe("blackjack", () => {
 /** A simple strategy: bet 10, hit below 17, then deal again. */
 const strategy: SyncBot<Vars, GameInput<typeof blackjack>> = (
   legal,
-  { view: v },
+  { view: v, ranges },
 ) => {
-  const bets = legal.filter(placeBet.is);
-  if (bets.length)
+  if (ranges.some(placeBet.isRanged))
     return placeBet.by(v.player, { amount: Math.min(10, v.vars.bankroll) });
   if (legal.some(stand.is)) {
     const mine = v.zones[player.id]!.map(

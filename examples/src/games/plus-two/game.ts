@@ -101,8 +101,6 @@ const someHandEmpty = (s: Reader<Vars>) =>
 // #region actions
 export const playCard = action("playCard", {
   enumerate: (s, actor) => playable(s, actor).map((e) => ({ card: e.id })),
-  validate: (s, { card: id }, actor) =>
-    playable(s, actor).some((e) => e.id === id) ? true : "You can't play that",
   execute: (tx, { card: id }, actor) => discardCard(tx, id, actor),
 });
 
@@ -126,10 +124,6 @@ export const pass = action("pass", {
 
 export const stackPlusTwo = action("stackPlusTwo", {
   enumerate: (s, actor) => plusTwos(s, actor).map((e) => ({ card: e.id })),
-  validate: (s, { card: id }, actor) =>
-    plusTwos(s, actor).some((e) => e.id === id)
-      ? true
-      : "Stack a +2 from your hand",
   execute: (tx, { card: id }, actor) => discardCard(tx, id, actor),
 });
 

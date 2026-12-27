@@ -122,7 +122,7 @@ describe("turns", () => {
     // Holding after the last roll is pointless, so it isn't allowed
     expect(apply(rollFive, s, toggleHold.by("p1", { index: 0 }))).toEqual({
       ok: false,
-      reason: "No rolls left",
+      reason: "That move isn't available",
     });
     expect(legalInputs(rollFive, s, "p1").some(toggleHold.is)).toBe(false);
 
@@ -144,7 +144,7 @@ describe("turns", () => {
     s = act(s, roll.by("p1"));
     expect(apply(rollFive, s, score.by("p1", { category: "aces" }))).toEqual({
       ok: false,
-      reason: "Already scored",
+      reason: "That move isn't available",
     });
   });
 });

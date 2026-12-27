@@ -1,9 +1,4 @@
-import {
-  defaultNodes,
-  define,
-  zone,
-  type EntityId,
-} from "@drock07/board-game-toolkit-engine";
+import { defaultNodes, define, zone } from "@drock07/board-game-toolkit-engine";
 import { card, createDeck } from "../shared/cards";
 
 // #region types
@@ -20,17 +15,15 @@ const { rules, action, loop, prompt } = define<Vars>({
 }).withNodes(defaultNodes);
 
 // #region actions
+// #region draw
 export const draw = action("draw", {
   validate: (s) => (s.count(deck) > 0 ? true : "The deck is empty"),
   execute: (tx) => void tx.moveTop(deck, hand),
 });
+// #endregion draw
 
 export const discard = action("discard", {
   enumerate: (s) => s.entities(hand).map((c) => ({ card: c.id })),
-  validate: (s, args: { card: EntityId }) =>
-    s.entities(hand).some((c) => c.id === args.card)
-      ? true
-      : "That card isn't in your hand",
   execute: (tx, args) => tx.move(args.card, discardPile),
 });
 

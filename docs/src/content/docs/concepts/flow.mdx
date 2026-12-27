@@ -68,7 +68,7 @@ actor**: the player whose turn it is, set by the nearest `turns` above it (or
 the first seat if there's none). `everyone` and `anyone` name their own
 players. `actors(game, state)` lists everyone the flow is waiting on, and
 `legalInputs(game, state, player)` lists what a player may do: every action
-the waiting node offers them, with every enumerated arg that validates.
+the waiting node offers them, with the args each one enumerates.
 
 An input names the player and the action, never a node: `{ player, action,
 args }`. The engine finds the waiting node that offers that action to that
@@ -83,8 +83,8 @@ Play your card":
 - **`view.shown`**: what nodes publish. `turns` publishes whose turn it is and
   the turn and round number; `turn` publishes its per-action counts; `loop`
   its pass number. Read them typed through the node's definition:
-  `turnsNode.shown(view)?.round`. Rules code can read them the same way, in a
-  `validate`. See [What nodes show](/board-game-toolkit/reference/flow/shown/).
+  `turnsNode.shown(view)?.round`. Rules code can read them the same way, in an
+  `enumerate`. See [What nodes show](/board-game-toolkit/reference/flow/shown/).
 
 ## Several flows at once
 

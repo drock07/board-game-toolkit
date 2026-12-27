@@ -76,12 +76,6 @@ export const placeBid = action("placeBid", {
     Array.from({ length: (s.vars.coins[actor] ?? 0) + 1 }, (_, amount) => ({
       amount,
     })),
-  validate: (s, { amount }, actor) => {
-    const coins = s.vars.coins[actor] ?? 0;
-    return Number.isInteger(amount) && amount >= 0 && amount <= coins
-      ? true
-      : `Bid a whole amount from 0 to ${coins}`;
-  },
   execute(tx, { amount }, actor) {
     tx.create(bid, { amount }, sealed.of(actor));
   },

@@ -19,8 +19,7 @@ write `prompt(opts?, ...actions)`.
 
 ## Demo
 
-Paint a square. `enumerate` lists every color; `validate` rules out the one
-you just used.
+Paint a square. `enumerate` lists every color but the one you just used.
 
 <Demo name="prompt" />
 
@@ -42,15 +41,14 @@ To wait on someone else, or on several players, use
 
 The prompt offers its actions; each action decides which args are legal:
 
-- **`enumerate(s, actor)`** lists the args the player could pass. An action
-  without args has one input, with no args.
-- **`validate(s, args, actor)`** returns `true`, or a reason the args are
-  illegal now. Without it, the enumerated args are the legal ones. With it,
-  it alone decides; see
+- **`enumerate(s, actor)`** lists the args the player may pass now, for an
+  action with args. See
   [Designing action args](/board-game-toolkit/guides/action-args/).
+- **`validate(s, actor)`** is for an action without args. It returns `true`, or
+  a reason the player can't do it now. Without it, they always can.
 
-`legalInputs(game, state, player)` lists every enumerated input that
-validates. An action whose inputs are all illegal is still in the prompt;
+`legalInputs(game, state, player)` lists them all, except moves
+with a range, which `legalMoves` adds. An action whose inputs are all illegal is still in the prompt;
 a player just can't take it now.
 
 ## How it ends
