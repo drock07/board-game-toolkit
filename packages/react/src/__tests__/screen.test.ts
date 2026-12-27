@@ -221,6 +221,36 @@ describe("GameScreen", () => {
     await tick(1000);
     expect(slow.getSeat("p2").view).toEqual(fast.getSeat("p2").view);
   });
+
+  test("bots rest while the only screen is paused, and go on when it's back", async () => {
+    const { table, screen } = open({
+      players: ["p1", { id: "p2", controller: (legal) => legal[0]! }],
+      botDelay: 10,
+    });
+    const stop = watch(screen);
+    await tick();
+    stop();
+    await tick();
+    table.submit(draw.by("p1"));
+    await tick(1000);
+    expect(table.inputs).toHaveLength(1);
+    watch(screen);
+    await tick(10);
+    expect(table.inputs).toHaveLength(2);
+    // And with nothing new to show on its return
+    const { table: other, screen: again } = open({
+      players: [{ id: "p1", controller: (legal) => legal[0]! }, "p2"],
+      botDelay: 10,
+    });
+    const leave = watch(again);
+    await tick(); // caught up, but the bot is still thinking
+    leave();
+    await tick(1000);
+    expect(other.inputs).toHaveLength(0);
+    watch(again);
+    await tick(10);
+    expect(other.inputs).toHaveLength(1);
+  });
 });
 
 /** Two ends of an in-memory WebSocket, which carry only strings. */
@@ -247,6 +277,25 @@ function socketPair() {
 }
 
 describe("over a socket", () => {
+  test("a screen nothing shows doesn't hold up the others", async () => {
+    const table = new GameTable(drawGame, {
+      players: ["p1", { id: "p2", controller: (legal) => legal[0]! }],
+      seed: "s",
+      botDelay: 10,
+    });
+    const [shown] = [0, 1].map(() => {
+      const pair = socketPair();
+      const screen = GameScreen.connect<typeof drawGame>(pair.client);
+      table.connect(pair.server, { player: "p1" });
+      return screen;
+    });
+    watch(shown!);
+    await tick(10);
+    void shown!.submit(draw.by("p1"));
+    await tick(100);
+    expect(table.inputs).toHaveLength(2);
+  });
+
   test("players join, wait for the start, and play", async () => {
     const table = new GameTable(drawGame, { seed: "s" });
     const join = (player: string, name: string) => {

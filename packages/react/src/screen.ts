@@ -127,7 +127,9 @@ const NONE: readonly never[] = [];
  * a time onto its seats' views, all together, waiting for any handlers.
  * Framework-free; `useScreen`, `useSeat` and `useGameEvent` read it.
  *
- * It plays while something is subscribed, and pauses otherwise.
+ * It plays while something is subscribed, and pauses otherwise. The table
+ * doesn't wait for a paused screen, so one that's never used, like the extra
+ * one React's StrictMode makes, holds nothing up.
  */
 export class GameScreen<V, Actions> {
   private readonly logLimit: number;
@@ -165,6 +167,8 @@ export class GameScreen<V, Actions> {
   /** Whether anything is subscribed, updated a microtask late. */
   private active = false;
   private pumping = false;
+  /** Whether the table has been told that this screen is paused. */
+  private toldPaused = false;
   /** Bumped by a restart or a pause, so stale playback stops. */
   private generation = 0;
 
@@ -319,6 +323,8 @@ export class GameScreen<V, Actions> {
         );
         this.emit();
         void this.pump();
+        // Late, so whatever is about to subscribe can, and `send` is ready
+        queueMicrotask(() => this.tellIfPaused());
         break;
       case "part":
         this.received = message.part;
@@ -363,7 +369,16 @@ export class GameScreen<V, Actions> {
       this.generation++;
       this.pumping = false;
       this.emit();
+      this.tellIfPaused();
     });
+  }
+
+  /** Tells the table not to wait for this screen. The next `played` undoes it. */
+  private tellIfPaused() {
+    if (this.active || this.toldPaused || !this.connected) return;
+    if (this.status !== "started") return;
+    this.toldPaused = true;
+    this.send({ type: "paused" });
   }
 
   /** Plays queued parts, telling the table as each is done. */
@@ -388,8 +403,11 @@ export class GameScreen<V, Actions> {
   }
 
   private acknowledge(part: number) {
-    if (part <= this.acknowledged || !this.connected) return;
+    if (!this.connected) return;
+    // After a pause, say it again: that's how the table knows it's over
+    if (part <= this.acknowledged && !this.toldPaused) return;
     this.acknowledged = part;
+    this.toldPaused = false;
     this.send({ type: "played", part });
   }
 

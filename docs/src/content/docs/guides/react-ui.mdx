@@ -23,6 +23,12 @@ Make them at the top of a module for one game that lasts as long as the page,
 or in `useState(() => …)` for a new game each time a component mounts. Start
 the game over with `table.restart()`.
 
+If a component is given its table, it can still make its own screen:
+`useState(() => GameScreen.connect(table))`. A screen that no component is using
+is paused, and the game doesn't wait for it. So the extra one that React's
+StrictMode makes, or one left by a component that's gone, holds nothing up.
+When every screen is paused, the bots rest.
+
 ## Seats
 
 A screen has **seats**: every player's, and `"spectator"`, who sees only
