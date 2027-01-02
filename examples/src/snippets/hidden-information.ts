@@ -6,6 +6,7 @@ import {
   defaultNodes,
   define,
   entity,
+  nextPlayer,
   zone,
   type PlayerId,
 } from "@drock07/board-game-toolkit-engine";
@@ -36,8 +37,7 @@ function duel(style: "carried" | "asks") {
   });
   const strike = action("strike", {
     execute(tx, actor) {
-      const next = tx.players[(tx.players.indexOf(actor) + 1) % 2]!;
-      tx.cause(attack, { target: next });
+      tx.cause(attack, { target: nextPlayer(tx.players, actor) });
     },
   });
   const counter = action("counter", {

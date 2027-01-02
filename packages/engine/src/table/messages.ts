@@ -15,6 +15,20 @@ export interface Player {
 }
 
 /**
+ * A player's display name, or their id if they have none. An id that isn't
+ * in the list, like `"spectator"`, comes back as it is.
+ *
+ * @example
+ * `${playerName(players, view.vars.winner)} wins!`
+ */
+export function playerName(
+  players: readonly Pick<Player, "id" | "name">[],
+  id: Viewer,
+): string {
+  return players.find((p) => p.id === id)?.name ?? id;
+}
+
+/**
  * One engine event, as each seat of a connection sees it. Seats that can't
  * see it are left out, and so is a step nobody on the connection can see.
  */

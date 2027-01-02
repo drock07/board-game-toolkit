@@ -2,6 +2,7 @@ import {
   defaultNodes,
   define,
   entity,
+  nextPlayer,
   zone,
   type PlayerId,
   type Reader,
@@ -58,10 +59,6 @@ const plusTwos = (s: Reader<Vars>, p: PlayerId) =>
   s.entities(hand.of(p)).filter((e) => e.props.value === "+2");
 const canDraw = (s: Reader<Vars>) => s.count(deck) > 0 || s.count(discard) > 1;
 
-/** The next seat after `player`. */
-export const nextAfter = (players: readonly PlayerId[], p: PlayerId) =>
-  players[(players.indexOf(p) + 1) % players.length]!;
-
 const fresh = (): Vars => ({
   penalty: 0,
   stacker: null,
@@ -91,7 +88,7 @@ function discardCard(tx: Tx<Vars>, id: string, actor: PlayerId) {
   if (topCard(tx).value === "+2") {
     tx.vars.penalty += 2;
     tx.vars.stacker = actor;
-    tx.vars.victim = nextAfter(tx.players, actor);
+    tx.vars.victim = nextPlayer(tx.players, actor);
   }
 }
 

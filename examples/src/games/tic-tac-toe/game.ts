@@ -37,7 +37,7 @@ export interface Vars {
 
 /** The first player in seat order plays x. */
 export function markOf(players: readonly PlayerId[], player: PlayerId): Mark {
-  return players.indexOf(player) === 0 ? "x" : "o";
+  return players[0] === player ? "x" : "o";
 }
 
 /** The winning line, if any. */
