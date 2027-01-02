@@ -77,6 +77,11 @@ now, read-only.
 `legal` and `validate` also get the `actor` as an argument. Prefer it to
 `s.actor` there: it's always the player who's acting, even when several may.
 
+For the player in the next seat, use `nextPlayer(s.players, actor)`, or
+`nextPlayer(s.players, actor, -1)` for the seat before. It goes around the
+table and throws on an unknown player. It only looks at seats: whose turn comes
+next is up to [`turns`](/board-game-toolkit/reference/flow/turns/).
+
 ## Changing state: transactions
 
 Rules code changes state through a transaction, `tx`: in a `step`, an

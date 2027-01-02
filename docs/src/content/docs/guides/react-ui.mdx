@@ -47,6 +47,10 @@ another for the public board. They all move through the game together.
 `useScreen(screen)` has what isn't any one seat's: `actors` (everyone who may
 act now), `playing`, `players`, and an online game's `status` and `waitingFor`.
 
+Views hold player ids. To show a name, use `playerName(players, id)` from the
+engine's `/table`, with the `players` from `useScreen`. It gives the id when the
+player has no name.
+
 While events play back, `actors` is empty and `can` is always `false`, so nobody
 can act on a state they haven't seen yet.
 

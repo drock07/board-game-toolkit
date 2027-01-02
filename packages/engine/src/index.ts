@@ -81,6 +81,7 @@ export {
   viewEvents,
 } from "./define/play.js";
 export type { InitOptions } from "./play.js";
+export { nextPlayer } from "./seats.js";
 export { viewEntities, viewZones } from "./views.js";
 export { canSee } from "./zones.js";
 

@@ -4,7 +4,7 @@
  *
  * @module @drock07/board-game-toolkit-engine/table
  */
-export { isSocket, listen } from "./messages.js";
+export { isSocket, listen, playerName } from "./messages.js";
 export type {
   Player,
   ScreenMessage,

@@ -14,6 +14,7 @@ import type { GameEvent, PlayerId, State, View } from "../types.js";
 import {
   isSocket,
   listen,
+  playerName,
   type Player,
   type SocketLike,
   type Step,
@@ -43,7 +44,7 @@ export type Controller<V, I> = "human" | Bot<V, I>;
 
 export interface PlayerSeat<V, I> {
   id: PlayerId;
-  /** For display only; screens get it in `players`. */
+  /** For display only; screens get it in `players`. Read it with `playerName`. */
   name?: string;
   /** Defaults to `"human"`. */
   controller?: Controller<V, I>;
@@ -657,9 +658,7 @@ export class GameTable<V, Actions> {
 
   private behindNames() {
     const seats = new Set(this.behind().flatMap((c) => c.seats));
-    return [...seats].map(
-      (s) => this._players.find((p) => p.id === s)?.name ?? s,
-    );
+    return [...seats].map((s) => playerName(this._players, s));
   }
 
   /**

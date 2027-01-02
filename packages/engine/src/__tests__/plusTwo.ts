@@ -10,6 +10,7 @@ import {
   defaultNodes,
   define,
   entity,
+  nextPlayer,
   zone,
   type Reader,
   type Tx,
@@ -59,9 +60,6 @@ const plusTwos = (s: Reader<Vars>, p: PlayerId) =>
   s.entities(hand.of(p)).filter((e) => e.props.value === "+2");
 const canDraw = (s: Reader<Vars>) => s.count(deck) > 0 || s.count(discard) > 1;
 
-export const nextAfter = (players: readonly PlayerId[], p: PlayerId) =>
-  players[(players.indexOf(p) + 1) % players.length]!;
-
 /** Draws up to `count`, reshuffling all but the top discard when the deck runs out. */
 function draw(tx: Tx<Vars>, p: PlayerId, count: number) {
   for (let i = 0; i < count; i++) {
@@ -84,7 +82,7 @@ function playCard(tx: Tx<Vars>, id: string, actor: PlayerId) {
   if (top(tx).value === "+2") {
     tx.vars.penalty += 2;
     tx.vars.stacker = actor;
-    tx.vars.victim = nextAfter(tx.players, actor);
+    tx.vars.victim = nextPlayer(tx.players, actor);
   }
 }
 
