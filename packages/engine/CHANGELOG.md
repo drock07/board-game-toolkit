@@ -1,5 +1,67 @@
 # @drock07/board-game-toolkit-engine
 
+## 0.2.0
+
+### Minor Changes
+
+- [#67](https://github.com/drock07/board-game-toolkit/pull/67) [`118ee71`](https://github.com/drock07/board-game-toolkit/commit/118ee7125a209e7932c7becdb731f956081bb4aa) Thanks [@drock07](https://github.com/drock07)! - An action describes its legal moves as plain data, and UIs and bots ask about them instead of searching a list.
+  - **Breaking: `enumerate` and `validate` become `legal`** for an action with args. It returns exactly the legal moves; any other args are rejected with "That move isn't available". Actions without args keep `validate(s, actor)`.
+  - **`oneOf(values)` and `range(min, max)`** describe a field with a choice: `legal: (s) => [{ amount: range(1, s.vars.bankroll) }]`. `args.amount` is a `number` in `execute`.
+  - **Breaking: `seat.legal` is gone.** `seat.can(action, args?)` says whether some legal move has the args picked so far, `seat.isLegal(action, args)` whether a whole move is legal, and `seat.range(action, arg)` the limits of a number.
+  - **`seat.play(action, args?)`** makes a move as the seat's own player: `seat.play(placeMark, { index })`. `seat.submit(input)` is still there for an input you already have.
+  - **Breaking: `legalInputs` is gone.** `describeMoves(game, state, player)` gives the description, and `ask(moves)` the same questions. The new `/generate` entry point makes inputs from it: `allMoves`, `randomMove` and `countMoves`.
+  - **Breaking: a bot takes one object**, `({ view, player, random, moves, can, isLegal, range }) => input`, without a list of legal inputs first.
+  - `randomBot` and `fuzz` pick an action first, then one of its moves, so they play differently from the same seed. Recorded games still replay the same.
+
+- [#58](https://github.com/drock07/board-game-toolkit/pull/58) [`e6317fe`](https://github.com/drock07/board-game-toolkit/commit/e6317feb3817143503df114a00854737ccd1519e) Thanks [@drock07](https://github.com/drock07)! - Engine API refinements on the rewrite. Every custom event is an effect: `effect<T>(name, { resolve?, to? })` replaces `event<T>()` and `tx.emit`. Effects register themselves (no `rules({ effects })`), and an ability reacts before one with `on: attack.before` instead of `timing: "before"`. Readers and transactions read a node's scope with `scopeOf(nodeId)`, replacing `scope` and `effect`. `everyone(...)` is shorthand for `simultaneous(prompt(...))`. `defineNode` no longer takes a `kind`. `tx.random` is the full seeded `Random` (`int`, `float`, `pick`, `shuffle`, `roll`), and dice are typed by their faces. There is one typed `Reader`/`Tx`.
+
+- [#59](https://github.com/drock07/board-game-toolkit/pull/59) [`3faf41c`](https://github.com/drock07/board-game-toolkit/commit/3faf41ce2c62fe38600afc6a23d6b0abf11467e5) Thanks [@drock07](https://github.com/drock07)! - Engine hardening on the rewrite. Errors are classes: `GameDefinitionError` and its subclasses `RulesError`, `UnhandledOutcomeError`, `FlowEndedWithoutEndError`, `FlowStuckError` and `AbilityLoopError` (the last two carry a trace). Definitions are checked when they're defined: entity-type names must be unique, player counts must be positive whole numbers, and an ability's zone and type must match. `save`/`load` stamp a state with the game's `specHash` and throw `SaveError` on a mismatch. `toJSON`/`fromJSON` handle specs, and `replayInputs` rebuilds a state from its input log. `./testing` adds `record`, `simulate` and `hashState` for golden replays, and `randomBot` is typed by the inputs it picks from. Fixes: a flow starting with `turns` no longer crashes at `init`, and an input's args match whatever their key order.
+
+- [#57](https://github.com/drock07/board-game-toolkit/pull/57) [`cc2f136`](https://github.com/drock07/board-game-toolkit/commit/cc2f136b315374b366c649e28d14edeab11fb4b4) Thanks [@drock07](https://github.com/drock07)! - Rewrite the engine on the design from the tutorial ladder (rung 9). Games are declared with `define<Vars>({ zones })`, typed handles (`entity`, `zone`, `action`) and flow builders; the spec is derived, not written. `apply` returns `{ ok, state, events }` instead of throwing on an illegal input. Views and events key entities by a public `ref`, renewed on shuffle. Effects (`tx.cause`) run with "before" and "after" abilities carried by entities in zones or declared game-wide. Custom node kinds are written against the new `./kinds` export. `immer` is no longer a dependency. Breaking: the previous `defineGame`/spec/impl API is removed.
+
+- [#55](https://github.com/drock07/board-game-toolkit/pull/55) [`1277960`](https://github.com/drock07/board-game-toolkit/commit/1277960edcc20b6979b7dba9b74537e3faa5ef20) Thanks [@drock07](https://github.com/drock07)! - Zone families: a zone's `count` creates numbered instances (`factory.at(2)`), alone or with `perPlayer` (`line.of("p1", 3)`). `count` is a number or a function of the player count. `s.zones(family, player?)` lists a family's instances in seat order, then index order.
+
+- [#60](https://github.com/drock07/board-game-toolkit/pull/60) [`04430bc`](https://github.com/drock07/board-game-toolkit/commit/04430bce80f4f8ea27e1f210b858f152de7b8a71) Thanks [@drock07](https://github.com/drock07)! - Additions from porting the example games. Views carry `players`. Readers and transactions carry `shown`, so `turnNode.shown(s)` works in `validate`. `./testing` adds `playBots` and `SyncBot`, and `fuzz` accepts a list of seeds and reports its input count. `randomBot` is exported from the main entry. Fix: `playBots` no longer stops when the first bot that may act has nothing legal.
+
+- [#60](https://github.com/drock07/board-game-toolkit/pull/60) [`447b284`](https://github.com/drock07/board-game-toolkit/commit/447b284dcda0a83f49b5cf0a2fe0903ba11eeda1) Thanks [@drock07](https://github.com/drock07)! - Zones can have `visibility: "top"`: everyone sees only the top entity, and the engine manages `faceUp` as the top changes. `move` and `moveTop` take `{ at: "bottom" }`. A `flow` event at the end of each input carries what the flow waits on and what its kinds show, so views replay exactly and a host's view stays in step during playback. `turns` shows `{ player, turn, round }` and `loop` shows `{ pass }` (`turnsNode.shown(view)`, `loopNode.shown(view)`). A kind's `show` receives a read context.
+
+- [#69](https://github.com/drock07/board-game-toolkit/pull/69) [`7bdc1f8`](https://github.com/drock07/board-game-toolkit/commit/7bdc1f8c9fe02eae62551e9f87a7d79e1ca6568f) Thanks [@drock07](https://github.com/drock07)! - Two helpers for players:
+  - **`nextPlayer(players, player, by?)`** is the player in the next seat, going around the table: `nextPlayer(tx.players, actor)`. Pass `-1` for the seat before. It works in rules, bots and UIs, and throws on an unknown player.
+  - **`playerName(players, id)`**, from `/table`, is a player's display name, or their id if they have none: `playerName(useScreen(screen).players, winner)`.
+
+- [#60](https://github.com/drock07/board-game-toolkit/pull/60) [`e769da3`](https://github.com/drock07/board-game-toolkit/commit/e769da356711cd80dcb20f0248ff86628fadf74e) Thanks [@drock07](https://github.com/drock07)! - The React host runs on the rewritten engine. `useGame` returns `actors` (who may act now) and what the viewer may do instead of `prompts`. Events play back onto the viewer's view, and `submit` returns a rejection reason. Bots answer whenever their seat may act. New `useGameEffect(g, effect, (data, view) => …)` is typed by the effect. The devtools draw any spec, custom kinds included, through each kind's `children()`; `FiberInspector` shows the root stack, the fibers and the pending interrupt queue. In the engine, views gain `waiting` (open prompts with optional labels) and `shown` (what kinds publish, such as `turnNode.shown(view)`). `turn` is a built-in kind, and `viewEntities(view, zone)` reads a zone from a view. Setup `options` and the `pause` prompt kind are gone.
+
+- [#63](https://github.com/drock07/board-game-toolkit/pull/63) [`718a3ff`](https://github.com/drock07/board-game-toolkit/commit/718a3ff25072716aee6f82f0723cb7d8f8b191db) Thanks [@drock07](https://github.com/drock07)! - When everyone has acted at once, everyone sees the result together. As an `everyone` or `simultaneous` ends, a `GameTable` holds what follows until every player's screen has caught up, then accepts no move until they've all shown it. The rules, saves and one-device games don't change, apart from a new `sync` event at that point.
+  - **`syncTimeout`** on a table limits how long it waits for a screen that's behind, for this and for bots. Set it on a server.
+  - **`waitFor`** on `table.connect` chooses whether a screen is waited for, e.g. a TV that only watches.
+  - **`waitingFor`** from `useScreen` lists the seats everyone is waiting for.
+
+- [#62](https://github.com/drock07/board-game-toolkit/pull/62) [`28ac9d7`](https://github.com/drock07/board-game-toolkit/commit/28ac9d71a19723c98be2d82d85540a4f6655ad47) Thanks [@drock07](https://github.com/drock07)! - Games are set up outside React, shown from any number of seats at once, and can be played online. This replaces `useGame` and `GameHost`.
+  - **`GameTable`**, from the new `@drock07/board-game-toolkit-engine/table`, runs a game: its state, its bots and its connections. Give it `players` to start at once, or let them join with `table.connect(socket, { player, name })` and call `table.start()`.
+  - **`GameScreen.connect(table)`** shows it, and `GameScreen.connect<typeof game>(socket)` shows a table on a server.
+  - **`useSeat(screen, player)`** gives one player's `view`, `can`, `play` and `log`. Use it for several players at once; pass another player instead of calling `setViewer`.
+  - **`useScreen(screen)`** gives `status`, `players`, `seats`, `actors` and `playing`.
+  - **`useGameEvent` and `useGameEffect`** take a seat. Every handler on every seat shares one timeline, and one whose component unmounts no longer holds playback up.
+  - **`submit` is now async**: it resolves with the reason if the move was rejected.
+  - `state`, `seed` and `restart` moved to the table. `useTableState(table)` gives devtools the state.
+  - The `Bot`, `Controller`, `PlayerSeat` and `Viewer` types moved to the engine's `/table`.
+
+- [#61](https://github.com/drock07/board-game-toolkit/pull/61) [`cabc277`](https://github.com/drock07/board-game-toolkit/commit/cabc277f75bf3a16ce8de9a5db692240b7d7dc7c) Thanks [@drock07](https://github.com/drock07)! - `viewZones(view, family, player?)` lists a zone family's instances from a view, in the same order as `s.zones`, so a UI doesn't repeat a family's count.
+
+### Patch Changes
+
+- [#61](https://github.com/drock07/board-game-toolkit/pull/61) [`cabc277`](https://github.com/drock07/board-game-toolkit/commit/cabc277f75bf3a16ce8de9a5db692240b7d7dc7c) Thanks [@drock07](https://github.com/drock07)! - An input whose args name something that doesn't exist is rejected with "That move isn't available", where `apply` and `check` used to throw a `RulesError`.
+
+- [#60](https://github.com/drock07/board-game-toolkit/pull/60) [`d59510f`](https://github.com/drock07/board-game-toolkit/commit/d59510f77b754800b57c38135e9703610e4d2152) Thanks [@drock07](https://github.com/drock07)! - Fixes found while writing the docs: a waiting node now runs once on entry, so a `turn` whose `until` already holds ends without waiting. `turnsNode.shown(view).turn` counts turns taken, not seats passed. The engine's entry points carry `@module` names for the API reference, and stale doc comments are fixed.
+
+- [#68](https://github.com/drock07/board-game-toolkit/pull/68) [`c2a2a36`](https://github.com/drock07/board-game-toolkit/commit/c2a2a360ee523e465b2a462c22b6c0cb0d488d8a) Thanks [@drock07](https://github.com/drock07)! - The README covers the current API.
+
+- [#65](https://github.com/drock07/board-game-toolkit/pull/65) [`294f3cd`](https://github.com/drock07/board-game-toolkit/commit/294f3cd7cb31399fe018314c73cbf3d6bc67a615) Thanks [@drock07](https://github.com/drock07)! - A table no longer waits for a screen that nothing is showing. Before, `useState(() => GameScreen.connect(table))` stopped the bots, and the result of everyone acting at once, in React's StrictMode, or after its component unmounted and mounted again. A `GameScreen` now sends its table `paused` when nothing is subscribed to it, and is waited for again once it plays.
+
+- [#61](https://github.com/drock07/board-game-toolkit/pull/61) [`cabc277`](https://github.com/drock07/board-game-toolkit/commit/cabc277f75bf3a16ce8de9a5db692240b7d7dc7c) Thanks [@drock07](https://github.com/drock07)! - Doc comments on the core API say what each member does, with examples: actions, zones, `Reader`, `Tx`, `InputOf` and the `useGame` result. The type parameter for a game's actions is called `Actions` instead of `H`.
+
+- [#64](https://github.com/drock07/board-game-toolkit/pull/64) [`6b81c95`](https://github.com/drock07/board-game-toolkit/commit/6b81c9588f76021c2a8871b273e4d3901d3aba64) Thanks [@drock07](https://github.com/drock07)! - `syncTimeout` now times each screen and each wait separately. Before, time spent waiting for one part counted against the next, so a screen within the limit could be treated as late.
+
 ## 0.1.1
 
 ## 0.1.0

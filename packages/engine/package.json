@@ -1,6 +1,6 @@
 {
   "name": "@drock07/board-game-toolkit-engine",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "A pure, deterministic board game engine, with rules and flow written in typed TypeScript",
   "type": "module",
   "sideEffects": false,
